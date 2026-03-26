@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>laoy 离机闪计算器</title>
+    <style>
+        :root {
+            --bg-color: #080808;
+            --card-bg: #141414;
+            --primary: #c62828; 
+            --accent-main: #2196f3;   /* L1 蓝色 */
+            --accent-rim: #ff1744;    /* L2 红色 */
+            --accent-fill: #00e676;   /* L3 绿色 */
+            --text-main: #e0e0e0;
+            --text-muted: #888;
+            --border: #2a2a2a;
+            --input-bg: #1f1f1f;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+        }
+        h2 {
+            text-align: center; color: var(--text-main); margin: 0 0 20px 0; font-weight: 800; letter-spacing: 2px;
+        }
+        h2 span { color: var(--accent-fill); }
+
+        /* 左右分屏布局 */
+        .layout-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 25px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .col-left, .col-right {
+            flex: 1;
+            min-width: 340px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        @media (min-width: 850px) {
+            .col-right { position: sticky; top: 20px; align-self: flex-start; }
+        }
+
+        /* 卡片基础样式 */
+        .card { background: var(--card-bg); padding: 15px 20px; border-radius: 12px; border: 1px solid var(--border); }
+        .card-header {
+            font-size: 0.9rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;
+            margin-bottom: 15px; padding-bottom: 8px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px;
+        }
+        .indicator { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+        /* 表单控件 */
+        .form-group { margin-bottom: 12px; }
+        .form-row { display: flex; gap: 15px; }
+        .form-row .form-group { flex: 1; margin-bottom: 0; }
+        label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.8rem; color: var(--text-muted); }
+        .val-display { color: #fff; font-weight: bold; }
+        
+        .custom-gn-input {
+            display: none; margin-top: 8px; padding: 8px; width: 100%; box-sizing: border-box;
+            background: var(--bg-color); color: #fff; border: 1px dashed var(--text-muted); border-radius: 4px; font-size: 0.9rem;
+        }
+
+        /* 滑块 */
+        input[type=range] { width: 100%; -webkit-appearance: none; background: transparent; }
+        input[type=range]:focus { outline: none; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; background: var(--border); border-radius: 2px; }
+        input[type=range]::-webkit-slider-thumb {
+            height: 16px; width: 16px; border-radius: 50%; background: #fff; cursor: pointer; -webkit-appearance: none; margin-top: -6px;
+        }
+        .slider-main::-webkit-slider-thumb { background: var(--accent-main); box-shadow: 0 0 8px rgba(33,150,243,0.5); }
+        .slider-rim::-webkit-slider-thumb { background: var(--accent-rim); box-shadow: 0 0 8px rgba(255,23,68,0.5); }
+        .slider-fill::-webkit-slider-thumb { background: var(--accent-fill); box-shadow: 0 0 8px rgba(0,230,118,0.5); }
+        
+        /* 下拉菜单 */
+        select {
+            width: 100%; padding: 10px; background-color: var(--input-bg); color: #fff; box-sizing: border-box;
+            border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem; outline: none;
+        }
+
+        /* 示意图区域 */
+        #diagram-area {
+            width: 100%; aspect-ratio: 4 / 3; background-color: #040404; border-radius: 12px;
+            border: 1px solid var(--border); overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+
+        /* 结果展示区 */
+        .result-box { display: flex; flex-direction: column; gap: 10px; }
+        .power-card {
+            background: #0a0a0a; padding: 15px; border-radius: 10px;
+            border: 1px solid var(--border); border-left: 4px solid #fff; position: relative;
+        }
+        .power-card.main { border-left-color: var(--accent-main); }
+        .power-card.rim { border-left-color: var(--accent-rim); }
+        .power-card.fill { border-left-color: var(--accent-fill); }
+        
+        .res-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 2px; text-transform: uppercase; font-weight: bold;}
+        .res-val { font-size: 2rem; font-weight: 800; color: #fff; letter-spacing: 1px; margin: 4px 0;}
+        .res-desc { font-size: 0.75rem; color: #777; }
+        .warning-msg { color: #ffb300; font-size: 0.75rem; font-weight: bold; margin-top: 5px; display: none; }
+    </style>
+</head>
+<body>
+
+<h2>laoy <span>离机闪计算器</span></h2>
+
+<div class="layout-container">
+    <div class="col-left">
+        <div class="card">
+            <div class="card-header"><span class="indicator" style="background:#fff;"></span> 相机环境曝光基准</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label><span>胶卷 ISO</span> <span class="val-display" id="iso-val">400</span></label>
+                    <input type="range" id="iso" min="0" max="6" step="1" value="4">
+                </div>
+                <div class="form-group">
+                    <label><span>光圈 (Aperture)</span> <span class="val-display" id="ap-val">f/5.6</span></label>
+                    <input type="range" id="ap" min="0" max="6" step="1" value="3">
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><span class="indicator" style="background:var(--accent-main);"></span> L1: 面部主灯 (Key)</div>
+            <div class="form-group">
+                <select id="flash-main" class="flash-select" data-target="custom-main-wrap"></select>
+                <div id="custom-main-wrap" class="custom-gn-input"><input type="number" id="custom-gn-main" placeholder="自定义 GN值 (如: 45)"></div>
+            </div>
+            <div class="form-group">
+                <label><span>主灯距离</span> <span class="val-display" id="dist-main-val">2.0 m</span></label>
+                <input type="range" class="slider-main" id="dist-main" min="0.5" max="5" step="0.1" value="2.0">
+            </div>
+            <div class="form-group">
+                <select id="mod-main">
+                    <option value="0">裸灯硬光 (荒木经惟风，损耗 0档)</option>
+                    <option value="1">柔光伞 / 透射雷达 (微柔，损耗 1档)</option>
+                    <option value="2" selected>白床单 / 标准柔光箱 (生活感，损耗 2档)</option>
+                    <option value="3">厚被套 / 窗帘透射 (极度柔和，损耗 3档)</option>
+                    <option value="4">束光筒 + 蜂巢 (局部特写切割，损耗 4档)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><span class="indicator" style="background:var(--accent-rim);"></span> L2: 致命轮廓 (Rim)</div>
+            <div class="form-group">
+                <select id="flash-rim" class="flash-select" data-target="custom-rim-wrap"></select>
+                <div id="custom-rim-wrap" class="custom-gn-input"><input type="number" id="custom-gn-rim" placeholder="自定义 GN值 (如: 45)"></div>
+            </div>
+            <div class="form-group">
+                <label><span>轮廓灯距离</span> <span class="val-display" id="dist-rim-val">1.5 m</span></label>
+                <input type="range" class="slider-rim" id="dist-rim" min="0.5" max="5" step="0.1" value="1.5">
+            </div>
+            <div class="form-group">
+                <select id="mod-rim">
+                    <option value="0" selected>裸灯直打 / 反光罩 (极致锐利，损耗 0档)</option>
+                    <option value="1">浅色滤色片 / CTO暖色 (损耗 1档)</option>
+                    <option value="2">深红 / 深蓝滤色片 (赛博霓虹，损耗 2档)</option>
+                    <option value="3">蜂巢格栅 (防漏光精准打边，损耗 3档)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><span class="indicator" style="background:var(--accent-fill);"></span> L3: 暗部补光 (Fill)</div>
+            <div class="form-group">
+                <select id="flash-fill" class="flash-select" data-target="custom-fill-wrap"></select>
+                <div id="custom-fill-wrap" class="custom-gn-input"><input type="number" id="custom-gn-fill" placeholder="自定义 GN值 (如: 45)"></div>
+            </div>
+            <div class="form-group">
+                <label><span>补光灯距离</span> <span class="val-display" id="dist-fill-val">2.5 m</span></label>
+                <input type="range" class="slider-fill" id="dist-fill" min="0.5" max="5" step="0.1" value="2.5">
+            </div>
+            <div class="form-group">
+                <select id="mod-fill">
+                    <option value="0">微弱裸灯直打 (粗粝补光，损耗 0档)</option>
+                    <option value="1">环境色滤色片渲染 (损耗 1档)</option>
+                    <option value="2" selected>天花板跳闪 / 墙面漫反射 (损耗 2档)</option>
+                    <option value="3">深色氛围片 / 大柔光箱 (损耗 3档)</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-right">
+        <div id="diagram-area">
+            <svg id="scene-svg" viewBox="0 0 400 300" width="100%" height="100%">
+                <rect x="0" y="0" width="400" height="300" fill="#060606"/>
+                
+                <rect x="100" y="210" width="200" height="80" rx="5" fill="#111" stroke="#222"/>
+                <line x1="100" y1="210" x2="300" y2="210" stroke="#333" stroke-width="1" stroke-dasharray="5,5"/>
+
+                <circle cx="200" cy="150" r="16" fill="#1a1a1a" stroke="#888" stroke-width="2"/>
+                <text x="200" y="154" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">M</text>
+                
+                <g transform="translate(200, 30)">
+                    <rect x="-18" y="-12" width="36" height="24" rx="3" fill="#222" stroke="#666"/>
+                    <circle cx="0" cy="0" r="8" fill="#000" stroke="#aaa"/>
+                    <text x="0" y="-18" fill="#666" font-size="10" text-anchor="middle">主相机</text>
+                </g>
+                
+                <g id="group-main">
+                    <path class="cone" d="M 0 0 L 45 -15 A 45 45 0 0 1 45 15 Z" fill="rgba(33,150,243,0.15)"/>
+                    <line class="beam" x1="0" y1="0" x2="100" y2="0" stroke="var(--accent-main)" stroke-dasharray="4,4"/>
+                    <circle cx="0" cy="0" r="14" fill="#0d47a1" stroke="var(--accent-main)" stroke-width="2"/>
+                    <text class="label-txt" x="0" y="4" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">L1</text>
+                </g>
+                
+                <g id="group-rim">
+                    <path class="cone" d="M 0 0 L 45 -12 A 45 45 0 0 1 45 12 Z" fill="rgba(255,23,68,0.2)"/>
+                    <line class="beam" x1="0" y1="0" x2="100" y2="0" stroke="var(--accent-rim)" stroke-dasharray="4,4"/>
+                    <circle cx="0" cy="0" r="14" fill="#b71c1c" stroke="var(--accent-rim)" stroke-width="2"/>
+                    <text class="label-txt" x="0" y="4" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">L2</text>
+                </g>
+
+                <g id="group-fill">
+                    <path class="cone" d="M 0 0 L 45 -20 A 45 45 0 0 1 45 20 Z" fill="rgba(0,230,118,0.1)"/>
+                    <line class="beam" x1="0" y1="0" x2="100" y2="0" stroke="var(--accent-fill)" stroke-dasharray="4,4"/>
+                    <circle cx="0" cy="0" r="14" fill="#004d40" stroke="var(--accent-fill)" stroke-width="2"/>
+                    <text class="label-txt" x="0" y="4" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">L3</text>
+                </g>
+            </svg>
+        </div>
+
+        <div class="result-box">
+            <div class="power-card main">
+                <div class="res-label">L1 主灯 (皮肤曝光)</div>
+                <div class="res-val" id="res-main">M 1/8</div>
+                <div class="res-desc" id="desc-main">负责核心照明基调</div>
+                <div class="warning-msg" id="warn-main">火力警告</div>
+            </div>
+            <div class="power-card rim">
+                <div class="res-label">L2 轮廓 (高光切边 +1.5EV)</div>
+                <div class="res-val" id="res-rim">M 1/16</div>
+                <div class="res-desc" id="desc-rim">建立空间纵深</div>
+                <div class="warning-msg" id="warn-rim">火力警告</div>
+            </div>
+            <div class="power-card fill">
+                <div class="res-label">L3 补光 (抬升死黑 -1.5EV)</div>
+                <div class="res-val" id="res-fill">M 1/64</div>
+                <div class="res-desc" id="desc-fill">增加暗部呼吸感</div>
+                <div class="warning-msg" id="warn-fill">火力警告</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 防潮箱真实 GN值 清单
+    const flashInventory = [
+        { name: "尼康 SB800", gn: 38 },
+        { name: "宾得 AF500FTZ", gn: 35 },
+        { name: "索尼 F32M", gn: 32 },
+        { name: "National PE-300SGW", gn: 30 },
+        { name: "Agfa 401cbs", gn: 28 },
+        { name: "➕ 手动输入新灯...", gn: "custom" }
+    ];
+
+    const isoMap = [5, 50, 100, 200, 400, 800, 1600];
+    const apMap = [2.0, 2.8, 4.0, 5.6, 8.0, 11.0, 16.0];
+    const powerMapEV = { 0: "M 1/1", '-1': "M 1/2", '-2': "M 1/4", '-3': "M 1/8", '-4': "M 1/16", '-5': "M 1/32", '-6': "M 1/64", '-7': "M 1/128" };
+
+    // 初始化下拉菜单
+    document.querySelectorAll('.flash-select').forEach((sel, index) => {
+        flashInventory.forEach(f => {
+            let opt = document.createElement('option');
+            opt.value = f.gn;
+            opt.text = `${f.name} (GN${f.gn === 'custom' ? '?' : f.gn})`;
+            sel.appendChild(opt);
+        });
+        sel.selectedIndex = index < 3 ? index : 0;
+        
+        sel.addEventListener('change', function() {
+            let targetDiv = document.getElementById(this.dataset.target);
+            targetDiv.style.display = this.value === 'custom' ? 'block' : 'none';
+            updateEngine();
+        });
+    });
+
+    const DOM = {
+        iso: document.getElementById('iso'), ap: document.getElementById('ap'),
+        selM: document.getElementById('flash-main'), custM: document.getElementById('custom-gn-main'), distM: document.getElementById('dist-main'), modM: document.getElementById('mod-main'),
+        selR: document.getElementById('flash-rim'), custR: document.getElementById('custom-gn-rim'), distR: document.getElementById('dist-rim'), modR: document.getElementById('mod-rim'),
+        selF: document.getElementById('flash-fill'), custF: document.getElementById('custom-gn-fill'), distF: document.getElementById('dist-fill'), modF: document.getElementById('mod-fill'),
+        dispIso: document.getElementById('iso-val'), dispAp: document.getElementById('ap-val'),
+        dispDM: document.getElementById('dist-main-val'), dispDR: document.getElementById('dist-rim-val'), dispDF: document.getElementById('dist-fill-val'),
+        resM: document.getElementById('res-main'), warnM: document.getElementById('warn-main'), descM: document.getElementById('desc-main'),
+        resR: document.getElementById('res-rim'), warnR: document.getElementById('warn-rim'), descR: document.getElementById('desc-rim'),
+        resF: document.getElementById('res-fill'), warnF: document.getElementById('warn-fill'), descF: document.getElementById('desc-fill')
+    };
+
+    function getGN(selectEl, customEl) {
+        if(selectEl.value === 'custom') {
+            let val = parseFloat(customEl.value);
+            return isNaN(val) || val <= 0 ? 20 : val;
+        }
+        return parseFloat(selectEl.value);
+    }
+
+    function calcEV(gn, iso, dist, ap, modifier, extraRatio) {
+        let effGN = gn * Math.sqrt(iso / 100);
+        let reqGN = ap * dist;
+        let diff = 2 * Math.log2(reqGN / effGN);
+        return Math.round(diff + modifier + extraRatio - 0.3); // -0.3 负片宽容度补偿
+    }
+
+    function renderResult(resEl, warnEl, descEl, ev, nameStr) {
+        descEl.innerText = nameStr;
+        if (ev > 0) {
+            resEl.innerText = "1/1 榨干"; resEl.style.color = "#ffb300";
+            warnEl.innerText = `⚠️ 火力见底：欠曝 ${ev} 档！请开大光圈/拉近。`; warnEl.style.display = "block";
+        } else if (ev < -7) {
+            resEl.innerText = "1/128 极限"; resEl.style.color = "#fff";
+            warnEl.innerText = "⚠️ 极其过曝：已超闪光灯最低输出！"; warnEl.style.display = "block";
+        } else {
+            resEl.innerText = powerMapEV[ev]; resEl.style.color = "#fff"; warnEl.style.display = "none";
+        }
+    }
+
+    // 动态瞄准跟踪算法 (Tracking System)
+    function updateLightSVG(groupId, distanceMeter, angleDeg) {
+        const modelX = 200, modelY = 150, scale = 45; // 1米 = 45像素
+        const g = document.getElementById(groupId);
+        
+        // 1. 计算灯光的实际坐标
+        const lightX = modelX + distanceMeter * scale * Math.cos(angleDeg * Math.PI / 180);
+        const lightY = modelY - distanceMeter * scale * Math.sin(angleDeg * Math.PI / 180);
+        
+        // 2. 计算灯光指向模特的旋转角度
+        const dx = modelX - lightX;
+        const dy = modelY - lightY;
+        const pointAngle = Math.atan2(dy, dx) * 180 / Math.PI;
+        
+        // 3. 移动组，并旋转让光锥指向模特
+        g.setAttribute('transform', `translate(${lightX}, ${lightY}) rotate(${pointAngle})`);
+        
+        // 4. 让虚线刚好延伸到模特边缘 (半径16)
+        const distPx = Math.hypot(dx, dy);
+        g.querySelector('.beam').setAttribute('x2', distPx - 16);
+        
+        // 5. 让内部的文字反向旋转，保证永远正立可读
+        g.querySelector('.label-txt').setAttribute('transform', `rotate(${-pointAngle})`);
+    }
+
+    function updateEngine() {
+        const iso = isoMap[parseInt(DOM.iso.value)];
+        const ap = apMap[parseInt(DOM.ap.value)];
+        const gnM = getGN(DOM.selM, DOM.custM), dm = parseFloat(DOM.distM.value), modMVal = parseFloat(DOM.modM.value);
+        const gnR = getGN(DOM.selR, DOM.custR), dr = parseFloat(DOM.distR.value), modRVal = parseFloat(DOM.modR.value);
+        const gnF = getGN(DOM.selF, DOM.custF), df = parseFloat(DOM.distF.value), modFVal = parseFloat(DOM.modF.value);
+
+        // UI 文本更新
+        DOM.dispIso.innerText = iso; DOM.dispAp.innerText = `f/${ap.toFixed(1)}`;
+        DOM.dispDM.innerText = `${dm.toFixed(1)} m`; DOM.dispDR.innerText = `${dr.toFixed(1)} m`; DOM.dispDF.innerText = `${df.toFixed(1)} m`;
+
+        // 刷新动态矢量图 (主灯在左前135度，轮廓在右后315度，补光在右前45度)
+        updateLightSVG('group-main', dm, 135);
+        updateLightSVG('group-rim', dr, 315);
+        updateLightSVG('group-fill', df, 45);
+
+        // 物理引擎核心运算
+        // L1: 基础曝光 (Ratio 0)
+        let evM = calcEV(gnM, iso, dm, ap, modMVal, 0);
+        renderResult(DOM.resM, DOM.warnM, DOM.descM, evM, `控光损耗 ${modMVal}档 | 实际效能 GN${Math.round(gnM*Math.sqrt(iso/100))}`);
+        
+        // L2: 轮廓光 (比主灯亮 1.5 档, Ratio +1.5)
+        let evR = calcEV(gnR, iso, dr, ap, modRVal, 1.5);
+        renderResult(DOM.resR, DOM.warnR, DOM.descR, evR, `控光损耗 ${modRVal}档 | 强穿透，目标比主灯亮 1.5档`);
+
+        // L3: 暗部补光 (比主灯暗 1.5 档, Ratio -1.5)
+        let evF = calcEV(gnF, iso, df, ap, modFVal, -1.5);
+        renderResult(DOM.resF, DOM.warnF, DOM.descF, evF, `控光损耗 ${modFVal}档 | 填补阴影，目标比主灯暗 1.5档`);
+    }
+
+    document.querySelectorAll('input, select').forEach(el => {
+        el.addEventListener('input', updateEngine);
+        el.addEventListener('change', updateEngine);
+    });
+
+    updateEngine();
+</script>
+</body>
+</html>
