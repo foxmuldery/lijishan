@@ -1,390 +1,1575 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>laoy 离机闪计算器</title>
-    <style>
-        :root {
-            --bg-color: #080808;
-            --card-bg: #141414;
-            --primary: #c62828; 
-            --accent-main: #2196f3;   /* L1 蓝色 */
-            --accent-rim: #ff1744;    /* L2 红色 */
-            --accent-fill: #00e676;   /* L3 绿色 */
-            --text-main: #e0e0e0;
-            --text-muted: #888;
-            --border: #2a2a2a;
-            --input-bg: #1f1f1f;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            margin: 0;
-            padding: 20px;
-        }
-        h2 {
-            text-align: center; color: var(--text-main); margin: 0 0 20px 0; font-weight: 800; letter-spacing: 2px;
-        }
-        h2 span { color: var(--accent-fill); }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>老y 闪光灯计算器 · 离机闪三灯 / 单灯功率</title>
+<meta name="description" content="把离机闪三灯布光计算器和闪光灯功率计算器合并成一个页面：共用相机参数、支持 1/3 档、欠曝过曝提示、反推距离与光圈。纯本地运行。">
+<meta name="theme-color" content="#09090b">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101014'/%3E%3Cpath d='M36 7 17 37h12l-4 20 21-31H33l3-19z' fill='%235b8cff'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#09090b;
+  --bg-glow:radial-gradient(1100px 560px at 18% -12%,rgba(91,140,255,.17),transparent 62%),
+            radial-gradient(820px 460px at 92% -6%,rgba(255,92,122,.11),transparent 58%),
+            radial-gradient(700px 500px at 60% 110%,rgba(47,224,162,.055),transparent 60%);
+  --panel:#131317;
+  --panel-2:#18181f;
+  --line:#272730;
+  --line-2:#1f1f27;
+  --text:#f3f3f6;
+  --muted:#a3a3ae;
+  --dim:#8b8b97;
+  --key:#5b8cff;
+  --rim:#ff5c7a;
+  --fill:#2fe0a2;
+  --warn:#ffb84d;
+  --bad:#ff5566;
+  --radius:18px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro SC","PingFang SC","Hiragino Sans GB","Noto Sans SC","Segoe UI",Roboto,sans-serif;
+  font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  min-height:100vh;overflow-x:hidden;
+}
+body::before{content:"";position:fixed;inset:0;background:var(--bg-glow);pointer-events:none;z-index:0}
+::selection{background:rgba(91,140,255,.35)}
+a{color:var(--key);text-decoration:none}
+a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--key);outline-offset:3px;border-radius:6px}
+h1,h2,h3{margin:0;font-weight:700;letter-spacing:.01em}
+button{font-family:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:#000;padding:8px 12px;z-index:100}
+.skip:focus{left:12px;top:12px}
+.tabnum{font-variant-numeric:tabular-nums}
 
-        /* 左右分屏布局 */
-        .layout-container {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 25px;
-            max-width: 1100px;
-            margin: 0 auto;
-        }
-        .col-left, .col-right {
-            flex: 1;
-            min-width: 340px;
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-        @media (min-width: 850px) {
-            .col-right { position: sticky; top: 20px; align-self: flex-start; }
-        }
+/* ---------- header ---------- */
+.masthead{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:26px;padding-bottom:18px}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.brand-mark{
+  width:46px;height:46px;border-radius:14px;flex:0 0 auto;display:grid;place-items:center;
+  background:linear-gradient(150deg,#1d1d26,#101014);border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 14px 30px -22px #000;
+}
+.brand-mark svg{width:24px;height:24px;display:block}
+.brand h1{font-size:clamp(1.15rem,2.1vw,1.4rem);line-height:1.25}
+.brand p{margin:3px 0 0;font-size:.76rem;color:var(--dim);letter-spacing:.05em}
+.header-actions{display:flex;gap:8px;flex:0 0 auto}
+.ghost-btn{
+  appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--muted);
+  font-size:.8rem;font-weight:600;padding:9px 13px;border-radius:11px;cursor:pointer;
+  transition:background .18s,border-color .18s,color .18s;white-space:nowrap;
+}
+.ghost-btn:hover{background:rgba(255,255,255,.07);color:var(--text);border-color:#353540}
+.ghost-btn:active{transform:translateY(1px)}
 
-        /* 卡片基础样式 */
-        .card { background: var(--card-bg); padding: 15px 20px; border-radius: 12px; border: 1px solid var(--border); }
-        .card-header {
-            font-size: 0.9rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px;
-            margin-bottom: 15px; padding-bottom: 8px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px;
-        }
-        .indicator { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+/* ---------- tabs ---------- */
+.tabbar{
+  position:sticky;top:0;z-index:30;padding:10px 0 12px;
+  background:linear-gradient(to bottom,rgba(9,9,11,.94),rgba(9,9,11,.72));
+  backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);
+  border-bottom:1px solid rgba(255,255,255,.045);
+}
+.tabs{
+  display:flex;gap:5px;background:rgba(255,255,255,.04);padding:5px;border-radius:14px;
+  border:1px solid rgba(255,255,255,.055);width:max-content;max-width:100%;overflow-x:auto;
+  scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  appearance:none;border:0;background:transparent;color:var(--muted);font-size:.86rem;font-weight:650;
+  padding:9px 17px;border-radius:10px;cursor:pointer;white-space:nowrap;letter-spacing:.01em;
+  transition:background .18s,color .18s,box-shadow .18s;
+}
+.tab:hover{color:#d5d5dd}
+.tab[aria-selected="true"]{
+  background:#23232d;color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 22px -16px #000;
+}
 
-        /* 表单控件 */
-        .form-group { margin-bottom: 12px; }
-        .form-row { display: flex; gap: 15px; }
-        .form-row .form-group { flex: 1; margin-bottom: 0; }
-        label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.8rem; color: var(--text-muted); }
-        .val-display { color: #fff; font-weight: bold; }
-        
-        .custom-gn-input {
-            display: none; margin-top: 8px; padding: 8px; width: 100%; box-sizing: border-box;
-            background: var(--bg-color); color: #fff; border: 1px dashed var(--text-muted); border-radius: 4px; font-size: 0.9rem;
-        }
+/* ---------- cards ---------- */
+main{padding-bottom:40px}
+.card{
+  background:linear-gradient(180deg,rgba(255,255,255,.034),rgba(255,255,255,.011));
+  border:1px solid var(--line);border-radius:var(--radius);padding:20px;
+  position:relative;
+}
+.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px}
+.card-head h2{font-size:.95rem;letter-spacing:.02em}
+.subtle{font-size:.72rem;color:var(--dim);letter-spacing:.02em}
 
-        /* 滑块 */
-        input[type=range] { width: 100%; -webkit-appearance: none; background: transparent; }
-        input[type=range]:focus { outline: none; }
-        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; background: var(--border); border-radius: 2px; }
-        input[type=range]::-webkit-slider-thumb {
-            height: 16px; width: 16px; border-radius: 50%; background: #fff; cursor: pointer; -webkit-appearance: none; margin-top: -6px;
-        }
-        .slider-main::-webkit-slider-thumb { background: var(--accent-main); box-shadow: 0 0 8px rgba(33,150,243,0.5); }
-        .slider-rim::-webkit-slider-thumb { background: var(--accent-rim); box-shadow: 0 0 8px rgba(255,23,68,0.5); }
-        .slider-fill::-webkit-slider-thumb { background: var(--accent-fill); box-shadow: 0 0 8px rgba(0,230,118,0.5); }
-        
-        /* 下拉菜单 */
-        select {
-            width: 100%; padding: 10px; background-color: var(--input-bg); color: #fff; box-sizing: border-box;
-            border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem; outline: none;
-        }
+/* ---------- camera bar ---------- */
+.camera-bar{
+  margin-top:18px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;
+  padding:16px 20px;position:relative;z-index:1;
+}
+.cam-field{min-width:0;display:flex;flex-direction:column}
+.cam-label{display:block;font-size:.68rem;letter-spacing:.12em;color:var(--dim);text-transform:uppercase;font-weight:700;margin-bottom:8px}
+.stepper{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.03);border:1px solid var(--line-2);border-radius:12px;padding:4px}
+.step-btn{
+  width:32px;height:32px;flex:0 0 auto;border-radius:9px;border:1px solid transparent;
+  background:rgba(255,255,255,.05);color:var(--text);font-size:1.05rem;line-height:1;cursor:pointer;
+  display:grid;place-items:center;transition:background .15s;
+}
+.step-btn:hover{background:rgba(255,255,255,.11)}
+.step-val{
+  flex:1;text-align:center;font-weight:650;font-size:.98rem;letter-spacing:.01em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.cam-field .range{margin-top:9px}
+.cam-hint{font-size:.64rem;color:var(--dim);margin-top:auto;padding-top:8px;line-height:1.4}
 
-        /* 示意图区域 */
-        #diagram-area {
-            width: 100%; aspect-ratio: 4 / 3; background-color: #040404; border-radius: 12px;
-            border: 1px solid var(--border); overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
-        }
+/* ---------- ranges ---------- */
+.range{
+  -webkit-appearance:none;appearance:none;width:100%;height:22px;margin:0;background:transparent;
+  cursor:pointer;--p:0%;display:block;
+}
+.range::-webkit-slider-runnable-track{
+  height:5px;border-radius:3px;
+  background:linear-gradient(to right,var(--accent,var(--key)) var(--p),#2a2a33 var(--p));
+}
+.range::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;
+  margin-top:-5.5px;box-shadow:0 0 0 4px rgba(255,255,255,.055),0 2px 6px rgba(0,0,0,.5);
+}
+.range::-moz-range-track{height:5px;border-radius:3px;background:#2a2a33}
+.range::-moz-range-progress{height:5px;border-radius:3px;background:var(--accent,var(--key))}
+.range::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.055)}
 
-        /* 结果展示区 */
-        .result-box { display: flex; flex-direction: column; gap: 10px; }
-        .power-card {
-            background: #0a0a0a; padding: 15px; border-radius: 10px;
-            border: 1px solid var(--border); border-left: 4px solid #fff; position: relative;
-        }
-        .power-card.main { border-left-color: var(--accent-main); }
-        .power-card.rim { border-left-color: var(--accent-rim); }
-        .power-card.fill { border-left-color: var(--accent-fill); }
-        
-        .res-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 2px; text-transform: uppercase; font-weight: bold;}
-        .res-val { font-size: 2rem; font-weight: 800; color: #fff; letter-spacing: 1px; margin: 4px 0;}
-        .res-desc { font-size: 0.75rem; color: #777; }
-        .warning-msg { color: #ffb300; font-size: 0.75rem; font-weight: bold; margin-top: 5px; display: none; }
-    </style>
+/* ---------- form ---------- */
+.select,.input{
+  width:100%;background:#1a1a21;color:var(--text);border:1px solid #2c2c36;border-radius:10px;
+  padding:9px 11px;font-size:.86rem;font-family:inherit;outline:none;min-height:40px;
+  transition:border-color .16s,background .16s;
+}
+.select{appearance:none;-webkit-appearance:none;padding-right:30px;
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238a8a96' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 11px center;
+}
+.select:hover,.input:hover{border-color:#3a3a46}
+.select:focus,.input:focus{border-color:rgba(91,140,255,.75);background:#1d1d25}
+.field{margin-bottom:15px}
+.field:last-child{margin-bottom:0}
+.field-label{display:block;font-size:.74rem;color:var(--muted);margin-bottom:7px;font-weight:600;letter-spacing:.02em}
+.label-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:7px}
+.label-row .field-label{margin-bottom:0}
+.value-out{font-size:.86rem;font-weight:700;color:#fff}
+.head-power{font-size:.72rem;color:var(--dim);white-space:nowrap}
+.head-power b{color:#fff;font-size:.84rem;margin-left:4px;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.unit-input{display:flex;align-items:center;gap:8px}
+.unit-input span{font-size:.72rem;color:var(--dim);flex:0 0 auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{
+  appearance:none;border:1px solid #2b2b35;background:rgba(255,255,255,.03);color:var(--muted);
+  font-size:.72rem;padding:6px 11px;border-radius:999px;cursor:pointer;transition:all .16s;
+  min-height:30px;display:inline-flex;align-items:center;
+}
+.chip:hover{color:#fff;border-color:#40404e;background:rgba(255,255,255,.07)}
+.chip.is-active{color:#fff;border-color:rgba(91,140,255,.55);background:rgba(91,140,255,.16)}
+
+/* ---------- layout ---------- */
+.tool-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:18px}
+.tool-grid > .card{height:100%}
+.panel{margin-top:0}
+
+/* ---------- result ---------- */
+.result-card{
+  background:
+    radial-gradient(120% 80% at 90% -10%,rgba(91,140,255,.13),transparent 55%),
+    linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.012));
+  overflow:hidden;
+}
+.result-card::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;
+  background:linear-gradient(to right,transparent,rgba(91,140,255,.65),transparent);opacity:.75}
+.eyebrow{font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:700}
+.power-big{
+  font-size:clamp(3.2rem,7.4vw,4.7rem);line-height:.95;font-weight:800;letter-spacing:-.045em;
+  margin:8px 0 8px;font-variant-numeric:tabular-nums;
+  background:linear-gradient(180deg,#fff,#c6c6d2);-webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.power-big.is-warn{background:linear-gradient(180deg,#ffd894,#ffab3d);-webkit-background-clip:text;background-clip:text}
+.power-big.is-bad{background:linear-gradient(180deg,#ffa8b4,#ff4d63);-webkit-background-clip:text;background-clip:text}
+.power-sub{font-size:.82rem;color:var(--muted);min-height:1.4em}
+.ladder{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:18px}
+.ladder-cell{
+  border:1px solid var(--line-2);background:rgba(255,255,255,.018);border-radius:10px;
+  padding:8px 2px;text-align:center;transition:all .2s;position:relative;
+}
+.ladder-cell .f{display:block;font-size:.76rem;font-weight:650;color:#c9c9d2;font-variant-numeric:tabular-nums}
+.ladder-cell .e{display:block;font-size:.6rem;color:var(--dim);margin-top:2px;letter-spacing:.02em}
+.ladder-cell.active{
+  border-color:rgba(91,140,255,.65);background:rgba(91,140,255,.15);
+  box-shadow:0 0 0 1px rgba(91,140,255,.16),0 14px 30px -22px #5b8cff;
+}
+.ladder-cell.active .f{color:#fff}
+.ladder-cell.active::after{
+  content:"";position:absolute;left:50%;bottom:-4px;width:4px;height:4px;border-radius:50%;
+  background:var(--key);transform:translateX(-50%);
+}
+.notes{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.note{
+  font-size:.78rem;line-height:1.55;color:#c3c3cd;padding:9px 11px;border-radius:10px;
+  background:rgba(255,255,255,.032);border-left:3px solid #3a3a46;
+}
+.note b{color:#fff;font-weight:650}
+.note.warn{border-left-color:var(--warn);background:rgba(255,184,77,.07)}
+.note.bad{border-left-color:var(--bad);background:rgba(255,85,102,.075)}
+.note.ok{border-left-color:rgba(47,224,162,.65);background:rgba(47,224,162,.06)}
+.kv{display:flex;gap:22px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line-2)}
+.kv div{font-size:.68rem;color:var(--dim);letter-spacing:.02em}
+.kv b{display:block;font-size:.94rem;color:var(--text);font-weight:650;margin-top:3px;font-variant-numeric:tabular-nums}
+
+/* ---------- reverse ---------- */
+.reverse{margin-top:18px}
+.reverse-grid{display:grid;grid-template-columns:200px minmax(260px,1fr) minmax(220px,1.15fr);gap:26px;align-items:end}
+.reverse-out{display:flex;gap:36px;flex-wrap:wrap}
+.reverse-item span{display:block;font-size:.68rem;color:var(--dim);letter-spacing:.04em;margin-bottom:4px}
+.reverse-item b{font-size:1.65rem;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.reverse-item small{display:block;font-size:.68rem;color:var(--dim);margin-top:2px}
+.hint{font-size:.72rem;color:var(--dim);margin:12px 0 0;line-height:1.6}
+.reverse-note{font-size:.74rem;color:var(--dim);line-height:1.7;border-left:2px solid var(--line);padding-left:14px}
+.reverse-note b{display:block;color:#e7e7ee;font-size:.78rem;margin-bottom:5px}
+.reverse-note p{margin:0}
+.cheat-card{margin-top:18px}
+.cheat-list{display:flex;flex-direction:column;gap:2px}
+.cheat-item{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line-2);font-size:.76rem;color:var(--muted);line-height:1.55}
+.cheat-item:last-child{border-bottom:0}
+.cheat-item b{color:#fff;font-weight:650;font-size:.74rem}
+.formula.mini{margin:12px 0 0;font-size:.68rem;padding:10px 12px;line-height:1.65}
+
+/* ---------- multi ---------- */
+.multi-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:18px;align-items:start;margin-top:18px}
+.light-stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+.preset-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:2px 2px 0}
+.preset-row .lbl{font-size:.68rem;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;font-weight:700;margin-right:2px}
+.preset-btn{
+  appearance:none;border:1px solid #2b2b35;background:rgba(255,255,255,.025);color:var(--muted);
+  font-size:.74rem;padding:6px 11px;border-radius:999px;cursor:pointer;transition:all .16s;
+}
+.preset-btn:hover{color:#fff;border-color:#40404e;background:rgba(255,255,255,.07)}
+.preset-btn[aria-pressed="true"]{color:#fff;border-color:rgba(91,140,255,.55);background:rgba(91,140,255,.16)}
+
+.light-card{
+  --accent:var(--key);
+  border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:15px;
+  background:linear-gradient(180deg,rgba(255,255,255,.032),rgba(255,255,255,.008));
+  padding:14px 16px 12px;transition:opacity .2s,border-color .2s;position:relative;overflow:hidden;
+}
+.light-card.is-off{opacity:.42}
+.light-head{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent,var(--key));flex:0 0 auto;
+  box-shadow:0 0 10px color-mix(in srgb,var(--accent,var(--key)) 65%,transparent)}
+.light-name{font-size:.86rem;font-weight:700;line-height:1.2;min-width:0}
+.light-name .role{display:block;font-size:.62rem;color:var(--dim);font-weight:600;letter-spacing:.09em;margin-top:2px}
+.switch{
+  margin-left:auto;flex:0 0 auto;width:38px;height:22px;border-radius:999px;border:1px solid #3a3a45;
+  background:#26262f;position:relative;cursor:pointer;padding:0;transition:background .18s,border-color .18s;
+}
+.switch span{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#8d8d99;transition:left .18s,background .18s}
+.switch[aria-checked="true"]{background:color-mix(in srgb,var(--accent,var(--key)) 34%,#16161c);border-color:color-mix(in srgb,var(--accent,var(--key)) 55%,#3a3a45)}
+.switch[aria-checked="true"] span{left:18px;background:#fff}
+.switch:disabled{opacity:.8;cursor:not-allowed}
+.light-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px 10px}
+.mini-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mini-field > span{font-size:.64rem;color:var(--dim);letter-spacing:.04em;display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.mini-field > span i{font-style:normal;font-size:.58rem;color:#5d5d69}
+.mini-field > span b{font-size:.7rem;color:#e6e6ec;font-weight:650;font-variant-numeric:tabular-nums}
+.mini-field .select,.mini-field .input{min-height:34px;padding:6px 9px;font-size:.78rem;border-radius:8px}
+.mini-field .select{padding-right:26px;background-position:right 9px center}
+.mini-field .range{height:18px}
+.mini-field.wide{grid-column:1 / -1}
+.mini-field.wide .range{margin-top:2px}
+.light-out{display:flex;align-items:baseline;gap:10px;margin-top:11px;padding-top:10px;border-top:1px solid rgba(255,255,255,.055)}
+.light-power{font-size:1.55rem;font-weight:780;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.light-meta{font-size:.68rem;color:var(--dim);margin-left:auto;text-align:right;line-height:1.35}
+.light-warn{margin:8px 0 0;font-size:.7rem;color:var(--warn);line-height:1.5}
+.light-warn.bad{color:var(--bad)}
+
+/* ---------- stage ---------- */
+.stage-card{padding:14px 14px 12px}
+.overview-card{margin-top:18px}
+.overview{display:flex;flex-direction:column}
+.ov-row{display:grid;grid-template-columns:9px minmax(56px,1fr) auto auto auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:.76rem;color:var(--muted)}
+.ov-row:last-child{border-bottom:0}
+.ov-name{color:#e7e7ee;font-weight:600;white-space:nowrap}
+.ov-ratio{font-size:.68rem;color:var(--dim);font-variant-numeric:tabular-nums}
+.ov-power{font-weight:700;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ov-meta{font-size:.64rem;color:var(--dim);text-align:right;min-width:44px;font-variant-numeric:tabular-nums}
+.stage-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:2px 4px 8px}
+.stage{display:block;width:100%;height:auto;border-radius:12px;background:#08080a;border:1px solid #1c1c23}
+.stage-foot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 4px 2px}
+.stage-line{display:flex;align-items:center;gap:7px;font-size:.72rem;color:var(--muted);min-width:0}
+.stage-line .stage-role{margin-right:2px}
+.stage-line b{margin-left:auto;color:#fff;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stage-ratio{grid-column:1/-1;display:flex;justify-content:space-between;gap:10px;font-size:.72rem;color:var(--dim);
+  padding-top:9px;margin-top:2px;border-top:1px solid var(--line-2)}
+.stage-ratio b{color:#e9e9ef;font-weight:650;font-variant-numeric:tabular-nums}
+
+/* ---------- reference ---------- */
+.ref-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);gap:18px;align-items:start;margin-top:18px}
+.prose h2{font-size:1.05rem;margin-bottom:10px}
+.prose h3{font-size:.9rem;margin:22px 0 8px;color:#e6e6ed}
+.prose p{font-size:.84rem;color:var(--muted);margin:0 0 10px;line-height:1.75}
+.prose ul{margin:0 0 10px;padding-left:18px}
+.prose li{font-size:.84rem;color:var(--muted);line-height:1.75;margin-bottom:4px}
+.prose li b{color:#e9e9ef}
+.formula{
+  font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  font-size:.76rem;line-height:1.7;color:#dfe3ff;background:#0f0f14;border:1px solid #24242e;
+  border-radius:10px;padding:12px 14px;margin:10px 0 12px;overflow-x:auto;white-space:pre-wrap;
+}
+.ref-table{width:100%;border-collapse:collapse;font-size:.76rem;margin:6px 0 4px}
+.ref-table th,.ref-table td{padding:7px 8px;border-bottom:1px solid var(--line-2);text-align:left;color:var(--muted)}
+.ref-table th{color:var(--dim);font-weight:650;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase}
+.ref-table td:last-child{text-align:right;font-variant-numeric:tabular-nums;color:#e4e4ea}
+.ref-table tr:last-child td{border-bottom:0}
+.aside-card h3{font-size:.85rem;margin-bottom:6px}
+.aside-card h3 + table{margin-bottom:18px}
+.about-list{font-size:.78rem;color:var(--muted);line-height:1.8;margin:0;padding-left:0;list-style:none}
+.about-list li{display:flex;gap:8px;margin-bottom:6px}
+.about-list li::before{content:"·";color:var(--dim)}
+
+/* ---------- footer / toast ---------- */
+footer{padding:26px 0 40px;border-top:1px solid rgba(255,255,255,.045);margin-top:34px;position:relative;z-index:1}
+.foot-inner{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:.74rem;color:var(--dim)}
+.foot-links{display:flex;gap:16px;flex-wrap:wrap}
+.foot-links a{color:var(--muted)}
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);z-index:100;
+  background:#25252f;color:#fff;border:1px solid #3a3a46;border-radius:999px;
+  padding:9px 18px;font-size:.8rem;opacity:0;pointer-events:none;
+  transition:opacity .22s,transform .22s;box-shadow:0 20px 40px -20px #000;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- responsive ---------- */
+@media (max-width:980px){
+  .tool-grid,.multi-grid,.ref-grid{grid-template-columns:minmax(0,1fr)}
+  .light-stack{order:1}
+  .multi-grid .stage-col{order:2}
+  .reverse-grid{grid-template-columns:1fr;gap:16px}
+  .reverse-note{border-left:0;border-top:1px solid var(--line-2);padding-left:0;padding-top:12px}
+}
+@media (max-width:760px){
+  .wrap{padding:0 14px}
+  .select,.input{font-size:16px}
+  .step-btn{width:36px;height:36px}
+  .range{height:32px}
+  .chip{min-height:34px;padding:7px 13px}
+  .foot-links a{padding:4px 0}
+  .masthead{padding-top:18px;padding-bottom:14px}
+  .camera-bar{grid-template-columns:1fr 1fr;gap:14px;padding:14px}
+  .header-actions .ghost-btn{padding:8px 10px;font-size:.74rem}
+  .power-big{font-size:clamp(3rem,13vw,4rem)}
+  .ladder{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .card{padding:16px;border-radius:16px}
+  .light-fields{grid-template-columns:1fr 1fr}
+  .stage-foot{grid-template-columns:1fr 1fr}
+  .stage-ratio{grid-column:1/-1}
+}
+@media (max-width:520px){
+  .brand-mark{width:40px;height:40px;border-radius:12px}
+  .brand p{display:none}
+  .brand h1{font-size:1.05rem}
+  .header-actions{gap:6px}
+  .two{grid-template-columns:1fr}
+  .reverse-out{gap:22px}
+  .reverse-item b{font-size:1.35rem}
+  .kv{gap:16px}
+  .power-sub{font-size:.78rem}
+  .tabs{width:100%}
+  .tab{flex:1;padding:9px 8px;font-size:.8rem;text-align:center}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
 </head>
 <body>
+<a class="skip" href="#main">跳到主要内容</a>
 
-<h2>laoy <span>离机闪计算器</span></h2>
-
-<div class="layout-container">
-    <div class="col-left">
-        <div class="card">
-            <div class="card-header"><span class="indicator" style="background:#fff;"></span> 相机环境曝光基准</div>
-            <div class="form-row">
-                <div class="form-group">
-                    <label><span>胶卷 ISO</span> <span class="val-display" id="iso-val">400</span></label>
-                    <input type="range" id="iso" min="0" max="6" step="1" value="4">
-                </div>
-                <div class="form-group">
-                    <label><span>光圈 (Aperture)</span> <span class="val-display" id="ap-val">f/5.6</span></label>
-                    <input type="range" id="ap" min="0" max="6" step="1" value="3">
-                </div>
-            </div>
-        </div>
-
-        <div class="card">
-            <div class="card-header"><span class="indicator" style="background:var(--accent-main);"></span> L1: 面部主灯 (Key)</div>
-            <div class="form-group">
-                <select id="flash-main" class="flash-select" data-target="custom-main-wrap"></select>
-                <div id="custom-main-wrap" class="custom-gn-input"><input type="number" id="custom-gn-main" placeholder="自定义 GN值 (如: 45)"></div>
-            </div>
-            <div class="form-group">
-                <label><span>主灯距离</span> <span class="val-display" id="dist-main-val">2.0 m</span></label>
-                <input type="range" class="slider-main" id="dist-main" min="0.5" max="5" step="0.1" value="2.0">
-            </div>
-            <div class="form-group">
-                <select id="mod-main">
-                    <option value="0">裸灯硬光 (荒木经惟风，损耗 0档)</option>
-                    <option value="1">柔光伞 / 透射雷达 (微柔，损耗 1档)</option>
-                    <option value="2" selected>白床单 / 标准柔光箱 (生活感，损耗 2档)</option>
-                    <option value="3">厚被套 / 窗帘透射 (极度柔和，损耗 3档)</option>
-                    <option value="4">束光筒 + 蜂巢 (局部特写切割，损耗 4档)</option>
-                </select>
-            </div>
-        </div>
-
-        <div class="card">
-            <div class="card-header"><span class="indicator" style="background:var(--accent-rim);"></span> L2: 致命轮廓 (Rim)</div>
-            <div class="form-group">
-                <select id="flash-rim" class="flash-select" data-target="custom-rim-wrap"></select>
-                <div id="custom-rim-wrap" class="custom-gn-input"><input type="number" id="custom-gn-rim" placeholder="自定义 GN值 (如: 45)"></div>
-            </div>
-            <div class="form-group">
-                <label><span>轮廓灯距离</span> <span class="val-display" id="dist-rim-val">1.5 m</span></label>
-                <input type="range" class="slider-rim" id="dist-rim" min="0.5" max="5" step="0.1" value="1.5">
-            </div>
-            <div class="form-group">
-                <select id="mod-rim">
-                    <option value="0" selected>裸灯直打 / 反光罩 (极致锐利，损耗 0档)</option>
-                    <option value="1">浅色滤色片 / CTO暖色 (损耗 1档)</option>
-                    <option value="2">深红 / 深蓝滤色片 (赛博霓虹，损耗 2档)</option>
-                    <option value="3">蜂巢格栅 (防漏光精准打边，损耗 3档)</option>
-                </select>
-            </div>
-        </div>
-
-        <div class="card">
-            <div class="card-header"><span class="indicator" style="background:var(--accent-fill);"></span> L3: 暗部补光 (Fill)</div>
-            <div class="form-group">
-                <select id="flash-fill" class="flash-select" data-target="custom-fill-wrap"></select>
-                <div id="custom-fill-wrap" class="custom-gn-input"><input type="number" id="custom-gn-fill" placeholder="自定义 GN值 (如: 45)"></div>
-            </div>
-            <div class="form-group">
-                <label><span>补光灯距离</span> <span class="val-display" id="dist-fill-val">2.5 m</span></label>
-                <input type="range" class="slider-fill" id="dist-fill" min="0.5" max="5" step="0.1" value="2.5">
-            </div>
-            <div class="form-group">
-                <select id="mod-fill">
-                    <option value="0">微弱裸灯直打 (粗粝补光，损耗 0档)</option>
-                    <option value="1">环境色滤色片渲染 (损耗 1档)</option>
-                    <option value="2" selected>天花板跳闪 / 墙面漫反射 (损耗 2档)</option>
-                    <option value="3">深色氛围片 / 大柔光箱 (损耗 3档)</option>
-                </select>
-            </div>
-        </div>
+<header class="masthead wrap">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M13.5 2 5 13.2h5.1L9 22l9-11.6h-5.2L13.5 2Z" fill="url(#g)"/><defs><linearGradient id="g" x1="5" y1="2" x2="18" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#8fb0ff"/><stop offset="1" stop-color="#4c6ef5"/></linearGradient></defs></svg>
     </div>
-
-    <div class="col-right">
-        <div id="diagram-area">
-            <svg id="scene-svg" viewBox="0 0 400 300" width="100%" height="100%">
-                <rect x="0" y="0" width="400" height="300" fill="#060606"/>
-                
-                <rect x="100" y="210" width="200" height="80" rx="5" fill="#111" stroke="#222"/>
-                <line x1="100" y1="210" x2="300" y2="210" stroke="#333" stroke-width="1" stroke-dasharray="5,5"/>
-
-                <circle cx="200" cy="150" r="16" fill="#1a1a1a" stroke="#888" stroke-width="2"/>
-                <text x="200" y="154" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">M</text>
-                
-                <g transform="translate(200, 30)">
-                    <rect x="-18" y="-12" width="36" height="24" rx="3" fill="#222" stroke="#666"/>
-                    <circle cx="0" cy="0" r="8" fill="#000" stroke="#aaa"/>
-                    <text x="0" y="-18" fill="#666" font-size="10" text-anchor="middle">主相机</text>
-                </g>
-                
-                <g id="group-main">
-                    <path class="cone" d="M 0 0 L 45 -15 A 45 45 0 0 1 45 15 Z" fill="rgba(33,150,243,0.15)"/>
-                    <line class="beam" x1="0" y1="0" x2="100" y2="0" stroke="var(--accent-main)" stroke-dasharray="4,4"/>
-                    <circle cx="0" cy="0" r="14" fill="#0d47a1" stroke="var(--accent-main)" stroke-width="2"/>
-                    <text class="label-txt" x="0" y="4" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">L1</text>
-                </g>
-                
-                <g id="group-rim">
-                    <path class="cone" d="M 0 0 L 45 -12 A 45 45 0 0 1 45 12 Z" fill="rgba(255,23,68,0.2)"/>
-                    <line class="beam" x1="0" y1="0" x2="100" y2="0" stroke="var(--accent-rim)" stroke-dasharray="4,4"/>
-                    <circle cx="0" cy="0" r="14" fill="#b71c1c" stroke="var(--accent-rim)" stroke-width="2"/>
-                    <text class="label-txt" x="0" y="4" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">L2</text>
-                </g>
-
-                <g id="group-fill">
-                    <path class="cone" d="M 0 0 L 45 -20 A 45 45 0 0 1 45 20 Z" fill="rgba(0,230,118,0.1)"/>
-                    <line class="beam" x1="0" y1="0" x2="100" y2="0" stroke="var(--accent-fill)" stroke-dasharray="4,4"/>
-                    <circle cx="0" cy="0" r="14" fill="#004d40" stroke="var(--accent-fill)" stroke-width="2"/>
-                    <text class="label-txt" x="0" y="4" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">L3</text>
-                </g>
-            </svg>
-        </div>
-
-        <div class="result-box">
-            <div class="power-card main">
-                <div class="res-label">L1 主灯 (皮肤曝光)</div>
-                <div class="res-val" id="res-main">M 1/8</div>
-                <div class="res-desc" id="desc-main">负责核心照明基调</div>
-                <div class="warning-msg" id="warn-main">火力警告</div>
-            </div>
-            <div class="power-card rim">
-                <div class="res-label">L2 轮廓 (高光切边 +1.5EV)</div>
-                <div class="res-val" id="res-rim">M 1/16</div>
-                <div class="res-desc" id="desc-rim">建立空间纵深</div>
-                <div class="warning-msg" id="warn-rim">火力警告</div>
-            </div>
-            <div class="power-card fill">
-                <div class="res-label">L3 补光 (抬升死黑 -1.5EV)</div>
-                <div class="res-val" id="res-fill">M 1/64</div>
-                <div class="res-desc" id="desc-fill">增加暗部呼吸感</div>
-                <div class="warning-msg" id="warn-fill">火力警告</div>
-            </div>
-        </div>
+    <div>
+      <h1>老y 闪光灯计算器</h1>
+      <p>离机闪三灯 · 单灯功率 · 一套算法</p>
     </div>
+  </div>
+  <div class="header-actions">
+    <button class="ghost-btn" id="share-btn" type="button">分享参数</button>
+    <button class="ghost-btn" id="reset-btn" type="button">重置</button>
+  </div>
+</header>
+
+<div class="tabbar">
+  <div class="wrap">
+    <div class="tabs" role="tablist" aria-label="计算器模式">
+      <button class="tab" id="tab-single" role="tab" aria-selected="true" aria-controls="panel-single" data-tab="single" type="button">单灯功率</button>
+      <button class="tab" id="tab-multi" role="tab" aria-selected="false" aria-controls="panel-multi" data-tab="multi" type="button">三灯离机闪</button>
+      <button class="tab" id="tab-ref" role="tab" aria-selected="false" aria-controls="panel-ref" data-tab="ref" type="button">原理与参考</button>
+    </div>
+  </div>
 </div>
 
+<main id="main" class="wrap">
+  <!-- 共用相机参数 -->
+  <section class="card camera-bar" aria-label="相机与胶片设置">
+    <div class="cam-field">
+      <span class="cam-label" id="lbl-iso">ISO</span>
+      <div class="stepper" role="group" aria-labelledby="lbl-iso">
+        <button class="step-btn" id="c-iso-minus" type="button" aria-label="降低 ISO">−</button>
+        <span class="step-val" id="c-iso-val">400</span>
+        <button class="step-btn" id="c-iso-plus" type="button" aria-label="提高 ISO">+</button>
+      </div>
+      <input class="range" id="c-iso" type="range" min="0" max="30" step="1" value="12" aria-label="ISO 步进">
+    </div>
+
+    <div class="cam-field">
+      <span class="cam-label" id="lbl-ap">光圈</span>
+      <div class="stepper" role="group" aria-labelledby="lbl-ap">
+        <button class="step-btn" id="c-ap-minus" type="button" aria-label="开大光圈">−</button>
+        <span class="step-val" id="c-ap-val">f/5.6</span>
+        <button class="step-btn" id="c-ap-plus" type="button" aria-label="收小光圈">+</button>
+      </div>
+      <input class="range" id="c-ap" type="range" min="0" max="27" step="1" value="12" aria-label="光圈步进">
+    </div>
+
+    <div class="cam-field">
+      <span class="cam-label" id="lbl-comp">曝光补偿</span>
+      <div class="stepper" role="group" aria-labelledby="lbl-comp">
+        <button class="step-btn" id="c-comp-minus" type="button" aria-label="减少曝光补偿">−</button>
+        <span class="step-val" id="c-comp-val">0 EV</span>
+        <button class="step-btn" id="c-comp-plus" type="button" aria-label="增加曝光补偿">+</button>
+      </div>
+      <input class="range" id="c-comp" type="range" min="-6" max="6" step="1" value="0" aria-label="曝光补偿步进">
+    </div>
+
+    <div class="cam-field">
+      <label class="cam-label" for="c-nd">ND 滤镜</label>
+      <select class="select" id="c-nd">
+        <option value="0">无 ND</option>
+        <option value="1">ND2 · 1 档</option>
+        <option value="2">ND4 · 2 档</option>
+        <option value="3">ND8 · 3 档</option>
+        <option value="4">ND16 · 4 档</option>
+        <option value="6">ND64 · 6 档</option>
+        <option value="10">ND1000 · 10 档</option>
+      </select>
+      <div class="cam-hint">压暗环境光，给大光圈留余量</div>
+    </div>
+  </section>
+
+  <!-- 单灯 -->
+  <section id="panel-single" class="panel" role="tabpanel" aria-labelledby="tab-single">
+    <div class="tool-grid">
+      <section class="card">
+        <div class="card-head">
+          <h2>光源与距离</h2>
+          <span class="head-power">建议 <b id="s-quick">—</b></span>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="s-body">闪光灯（灯体预设）</label>
+          <select class="select" id="s-body"></select>
+        </div>
+
+        <div class="field two">
+          <div>
+            <label class="field-label" for="s-gn">GN 值（ISO 100 · 米）</label>
+            <input class="input" id="s-gn" type="number" min="1" max="300" step="1" inputmode="decimal">
+          </div>
+          <div>
+            <label class="field-label" for="s-mod">控光附件</label>
+            <select class="select" id="s-mod"></select>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label class="field-label" for="s-dist">拍摄距离</label>
+            <output class="value-out" id="s-dist-out">2.0 m</output>
+          </div>
+          <input class="range" id="s-dist" type="range" min="0.3" max="10" step="0.1" value="2">
+          <div class="chips" id="s-dist-chips">
+            <button class="chip" type="button" data-d="0.7">特写 0.7</button>
+            <button class="chip" type="button" data-d="1.5">半身 1.5</button>
+            <button class="chip is-active" type="button" data-d="2">全身 2.0</button>
+            <button class="chip" type="button" data-d="3">双人 3.0</button>
+            <button class="chip" type="button" data-d="5">多人 5.0</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="s-loss">附件损耗（档）</label>
+          <div class="unit-input">
+            <input class="input" id="s-loss" type="number" min="0" max="6" step="0.5" inputmode="decimal">
+            <span>可微调</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card result-card">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">建议闪光功率</div>
+            <h2 class="sr">计算结果</h2>
+          </div>
+          <span class="subtle" id="s-camera-note">ISO 400 · f/5.6</span>
+        </div>
+        <div class="power-big tabnum" id="s-power">—</div>
+        <div class="power-sub" id="s-sub" aria-live="polite"></div>
+
+        <div class="ladder" id="s-ladder" aria-hidden="true"></div>
+
+        <div class="notes" id="s-notes"></div>
+
+        <div class="kv">
+          <div>有效 GN <b id="s-kv-gn">—</b></div>
+          <div>全功率余量 <b id="s-kv-ev">—</b></div>
+          <div>精确功率 <b id="s-kv-exact">—</b></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card reverse">
+      <div class="card-head">
+        <h2>反推：这档功率能打多远</h2>
+        <span class="subtle">保持当前相机与附件</span>
+      </div>
+      <div class="reverse-grid">
+        <div>
+          <label class="field-label" for="r-power">选定功率档</label>
+          <select class="select" id="r-power">
+            <option value="0">1/1</option>
+            <option value="1">1/2</option>
+            <option value="2">1/4</option>
+            <option value="3">1/8</option>
+            <option value="4">1/16</option>
+            <option value="5">1/32</option>
+            <option value="6">1/64</option>
+            <option value="7">1/128</option>
+          </select>
+        </div>
+        <div class="reverse-out">
+          <div class="reverse-item">
+            <span>当前光圈下 · 最远距离</span>
+            <b id="r-dist">—</b>
+            <small id="r-dist-small"></small>
+          </div>
+          <div class="reverse-item">
+            <span>当前距离下 · 对应光圈</span>
+            <b id="r-ap">—</b>
+            <small id="r-ap-small"></small>
+          </div>
+        </div>
+        <div class="reverse-note">
+          <b>距离与功率的关系</b>
+          <p id="r-hint">功率每降 1 档，覆盖距离约缩短到 0.71 倍；距离每远 1.41 倍，就要多 1 档功率。</p>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- 三灯 -->
+  <section id="panel-multi" class="panel" role="tabpanel" aria-labelledby="tab-multi" hidden>
+    <div class="multi-grid">
+      <div class="light-stack">
+        <div class="preset-row" role="group" aria-label="布光预设">
+          <span class="lbl">预设</span>
+          <button class="preset-btn" type="button" data-preset="classic" aria-pressed="true">经典三点</button>
+          <button class="preset-btn" type="button" data-preset="highkey" aria-pressed="false">高调柔光</button>
+          <button class="preset-btn" type="button" data-preset="lowkey" aria-pressed="false">低调硬光</button>
+          <button class="preset-btn" type="button" data-preset="twolight" aria-pressed="false">主灯 + 轮廓</button>
+        </div>
+        <div id="light-stack"></div>
+      </div>
+
+      <div class="stage-col">
+        <section class="card stage-card">
+          <div class="stage-head">
+            <span class="eyebrow">布光平面图</span>
+            <span class="subtle">俯视 · 按距离等比</span>
+          </div>
+          <svg class="stage" id="stage" viewBox="0 0 560 420" role="img" aria-label="三灯布光平面示意图：主灯、轮廓灯、补光与相机的位置关系">
+            <defs>
+              <radialGradient id="floorGlow" cx="50%" cy="52%" r="55%">
+                <stop offset="0%" stop-color="#16161d"/>
+                <stop offset="100%" stop-color="#08080a"/>
+              </radialGradient>
+              <radialGradient id="subjectGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="rgba(255,255,255,.055)"/>
+                <stop offset="72%" stop-color="rgba(255,255,255,.02)"/>
+                <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+              </radialGradient>
+            </defs>
+            <rect width="560" height="420" fill="url(#floorGlow)"/>
+            <g id="stage-rings"></g>
+            <g id="stage-beams"></g>
+            <g id="stage-subject"></g>
+            <g id="stage-lights"></g>
+          </svg>
+          <div class="stage-foot" id="stage-foot"></div>
+        </section>
+
+        <section class="card overview-card">
+          <div class="card-head">
+            <h2>功率总览</h2>
+            <span class="subtle">按 1/3 档 · 可直接照此设置</span>
+          </div>
+          <div class="overview" id="overview"></div>
+          <div class="notes" id="multi-notes"></div>
+        </section>
+
+        <section class="card cheat-card">
+          <div class="card-head"><h2>布光小抄</h2><span class="subtle">先看这里</span></div>
+          <div class="cheat-list">
+            <div class="cheat-item"><b>功率</b><span>灯上直接拨的档位，1/3 档步进。</span></div>
+            <div class="cheat-item"><b>余量</b><span>离 1/1 全功率还有几档，越大越省电、回电越快。</span></div>
+            <div class="cheat-item"><b>光比</b><span>主灯为 0，轮廓 +1.5 更亮、补光 −1.5 更暗。</span></div>
+          </div>
+          <div class="formula mini">H = 2·log₂(GN×√(ISO/100) ÷ (光圈×距离)) − 损耗 − 光比 − 补偿 − ND
+P = 2^(−H)</div>
+          <p class="hint" style="margin-top:8px">主灯定曝光，轮廓切边，补光抬暗部。三盏灯各自独立算，互不叠加。</p>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- 参考 -->
+  <section id="panel-ref" class="panel" role="tabpanel" aria-labelledby="tab-ref" hidden>
+    <div class="ref-grid">
+      <article class="card prose">
+        <h2>两个工具，一套算法</h2>
+        <p>这一页把「闪光灯功率计算器」和「离机闪三灯计算器」合并在一起：相机参数、灯具体、ND 和曝光补偿全部共用，切换模式不用重新填一遍。所有计算都在浏览器本地完成，不上传任何数据。</p>
+
+        <h3>核心公式</h3>
+        <div class="formula">H = 2 · log₂( GN × √(ISO/100) / (光圈 × 距离) )
+    − 附件损耗 − 目标光比 − 曝光补偿 − ND
+
+功率比例 P = 2^(−H)</div>
+        <p><b>H</b> 是「全功率下多出来的档数」：H 为正，说明灯太亮，要往下压 H 档；H 为负，说明 1/1 全功率也不够亮。三灯模式中，主灯的目标光比固定为 0，轮廓灯默认 +1.5 档（更亮），补光默认 −1.5 档（更暗），这样算出的三档功率天然形成光比。</p>
+
+        <h3>为什么推荐用 1/3 档</h3>
+        <p>老式灯和大部分热靴灯都支持 1/3 档微调。只按整档吸附，误差最大会到半档，在负片或数码上都看得出来。本页主结果给的是「可直接在灯上拨出来」的 1/3 档值（例如 1/8 −0.3），下面同时给出精确比例，方便你判断偏差。</p>
+
+        <h3>附件损耗速查</h3>
+        <table class="ref-table">
+          <thead><tr><th>附件</th><th>近似损耗</th></tr></thead>
+          <tbody>
+            <tr><td>裸灯 / 标准反光罩</td><td>0 档</td></tr>
+            <tr><td>浅色滤色片（CTO）</td><td>0.5 档</td></tr>
+            <tr><td>柔光伞 / 透射伞</td><td>1 档</td></tr>
+            <tr><td>雷达罩 / 美人碟</td><td>1.5 档</td></tr>
+            <tr><td>蜂巢 / 束光筒</td><td>2 档</td></tr>
+            <tr><td>柔光箱 / 白床单</td><td>2 档</td></tr>
+            <tr><td>双层柔光布</td><td>2.5 档</td></tr>
+            <tr><td>跳闪 / 墙面反射</td><td>3 档</td></tr>
+          </tbody>
+        </table>
+        <p>这些是经验值，会随距离、布料厚度、墙面颜色变化。第一次用某个附件，建议按表格估值拍一张，再回来把损耗改成实测值。</p>
+
+        <h3>实拍建议</h3>
+        <ul>
+          <li><b>主灯定曝光，轮廓和补光定光比。</b>先把主灯打到正确曝光，再决定轮廓 +1～+2 档、补光 −1～−2 档。</li>
+          <li><b>距离比功率更敏感。</b>闪光服从平方反比，灯从 2 m 挪到 1.4 m 就多一档，微调位置比反复拨功率快。</li>
+          <li><b>负片可以稍微过曝。</b>把曝光补偿设到 +0.3～+0.7，暗部会更厚，扫描时更好拉。</li>
+          <li><b>GN 是标称值。</b>厂商标的通常是长焦端、ISO 100、米；换广角端或加柔光箱后会明显下降，以实测为准。</li>
+          <li><b>多灯不是简单相加。</b>两盏灯照同一区域大约 +1 档，而不是 +2 档；先单独测主灯最稳。</li>
+          <li><b>光比换算。</b>1 档 = 2:1，1.5 档 ≈ 2.8:1，2 档 = 4:1；需要更硬的光比就继续加档。</li>
+        </ul>
+      </article>
+
+      <aside class="card aside-card">
+        <h3>功率对照</h3>
+        <table class="ref-table">
+          <thead><tr><th>档位</th><th>相对全功率</th></tr></thead>
+          <tbody>
+            <tr><td>1/1</td><td>0 EV</td></tr>
+            <tr><td>1/2</td><td>−1 EV</td></tr>
+            <tr><td>1/4</td><td>−2 EV</td></tr>
+            <tr><td>1/8</td><td>−3 EV</td></tr>
+            <tr><td>1/16</td><td>−4 EV</td></tr>
+            <tr><td>1/32</td><td>−5 EV</td></tr>
+            <tr><td>1/64</td><td>−6 EV</td></tr>
+            <tr><td>1/128</td><td>−7 EV</td></tr>
+          </tbody>
+        </table>
+
+        <h3>GN 随 ISO 变化</h3>
+        <table class="ref-table">
+          <thead><tr><th>ISO</th><th>有效 GN 倍率</th></tr></thead>
+          <tbody>
+            <tr><td>100</td><td>×1.0</td></tr>
+            <tr><td>200</td><td>×1.4</td></tr>
+            <tr><td>400</td><td>×2.0</td></tr>
+            <tr><td>800</td><td>×2.8</td></tr>
+            <tr><td>1600</td><td>×4.0</td></tr>
+          </tbody>
+        </table>
+        <p class="hint" style="margin:-4px 0 18px">ISO 翻倍，有效 GN ×1.4，相当于多一档。</p>
+
+        <h3>关于</h3>
+        <ul class="about-list">
+          <li>作者：老y · 小红书「老y的影像记录」</li>
+          <li>纯前端单文件，可离线保存使用</li>
+          <li>参数只存在本机浏览器，可一键分享链接</li>
+          <li>合并自「离机闪计算器」与「闪光灯功率计算器」</li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-inner">
+    <span>© 2026 老y 闪光灯计算器 · v2.0 合并版 · 本地计算，不收集照片与参数</span>
+    <div class="foot-links">
+      <a href="https://toolpage.foxlaoy.com/" target="_blank" rel="noopener">老y工具主页</a>
+      <a href="https://www.xiaohongshu.com/user/profile/6689f67d0000000003031352" target="_blank" rel="noopener">小红书</a>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><div class="wrap" style="padding:20px;color:#ffb84d">这个页面需要 JavaScript 才能计算，请在浏览器中启用。</div></noscript>
+
 <script>
-    // 防潮箱真实 GN值 清单
-    const flashInventory = [
-        { name: "尼康 SB800", gn: 38 },
-        { name: "宾得 AF500FTZ", gn: 35 },
-        { name: "索尼 F32M", gn: 32 },
-        { name: "National PE-300SGW", gn: 30 },
-        { name: "Agfa 401cbs", gn: 28 },
-        { name: "➕ 手动输入新灯...", gn: "custom" }
-    ];
+(function(){
+'use strict';
 
-    const isoMap = [5, 50, 100, 200, 400, 800, 1600];
-    const apMap = [2.0, 2.8, 4.0, 5.6, 8.0, 11.0, 16.0];
-    const powerMapEV = { 0: "M 1/1", '-1': "M 1/2", '-2': "M 1/4", '-3': "M 1/8", '-4': "M 1/16", '-5': "M 1/32", '-6': "M 1/64", '-7': "M 1/128" };
+/* ================= 数据 ================= */
+var ISO_LIST=[25,32,40,50,64,80,100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,5000,6400,8000,10000,12800,16000,20000,25600];
+var AP_LIST=[1.4,1.6,1.8,2,2.2,2.5,2.8,3.2,3.5,4,4.5,5,5.6,6.3,7.1,8,9,10,11,13,14,16,18,20,22,25,29,32];
+var BODIES=[
+  {id:'speed58',name:'通用热靴灯',gn:58},
+  {id:'sb800',name:'尼康 SB-800',gn:38},
+  {id:'af500',name:'宾得 AF500FTZ',gn:35},
+  {id:'f32m',name:'索尼 F32M',gn:32},
+  {id:'pe300',name:'National PE-300SGW',gn:30},
+  {id:'agfa',name:'Agfa 401cbs',gn:28}
+];
+var MODS=[
+  {id:'bare',name:'裸灯 / 反光罩',loss:0},
+  {id:'gel',name:'浅色滤色片 CTO',loss:0.5},
+  {id:'umbrella',name:'柔光伞 / 透射伞',loss:1},
+  {id:'beauty',name:'雷达罩 / 美人碟',loss:1.5},
+  {id:'grid',name:'蜂巢 / 束光筒',loss:2},
+  {id:'softbox',name:'柔光箱 / 白床单',loss:2},
+  {id:'diff2',name:'双层柔光布',loss:2.5},
+  {id:'bounce',name:'跳闪 / 墙面反射',loss:3}
+];
+var ROLES=[
+  {label:'L1 主灯',en:'KEY',desc:'皮肤曝光基准',color:'var(--key)',hex:'#5b8cff'},
+  {label:'L2 轮廓',en:'RIM',desc:'高光切边',color:'var(--rim)',hex:'#ff5c7a'},
+  {label:'L3 补光',en:'FILL',desc:'抬升暗部',color:'var(--fill)',hex:'#2fe0a2'}
+];
+var ANGLES=[-46,138,42];
+var SPREAD={bare:13,gel:14,umbrella:30,beauty:32,grid:9,softbox:36,diff2:38,bounce:56};
+var LADDER=[1,2,4,8,16,32,64,128];
+var PRESETS={
+  classic:{label:'经典三点',lights:[{dist:2,modId:'softbox',loss:2,ratio:0,on:true},{dist:2,modId:'bare',loss:0,ratio:1.5,on:true},{dist:2.2,modId:'bounce',loss:3,ratio:-1.5,on:true}]},
+  highkey:{label:'高调柔光',lights:[{dist:2,modId:'softbox',loss:2,ratio:0,on:true},{dist:2.5,modId:'grid',loss:2,ratio:0.5,on:true},{dist:1.8,modId:'softbox',loss:2,ratio:-0.5,on:true}]},
+  lowkey:{label:'低调硬光',lights:[{dist:1.2,modId:'grid',loss:2,ratio:0,on:true},{dist:1.2,modId:'bare',loss:0,ratio:2,on:true},{dist:2.2,modId:'bounce',loss:3,ratio:-1.5,on:false}]},
+  twolight:{label:'主灯 + 轮廓',lights:[{dist:2,modId:'softbox',loss:2,ratio:0,on:true},{dist:2,modId:'bare',loss:0,ratio:1.5,on:true},{dist:2.2,modId:'bounce',loss:3,ratio:-1.5,on:false}]}
+};
+var STORE_KEY='laoy-flash-v1';
+var MINUS='\u2212';
 
-    // 初始化下拉菜单
-    document.querySelectorAll('.flash-select').forEach((sel, index) => {
-        flashInventory.forEach(f => {
-            let opt = document.createElement('option');
-            opt.value = f.gn;
-            opt.text = `${f.name} (GN${f.gn === 'custom' ? '?' : f.gn})`;
-            sel.appendChild(opt);
-        });
-        sel.selectedIndex = index < 3 ? index : 0;
-        
-        sel.addEventListener('change', function() {
-            let targetDiv = document.getElementById(this.dataset.target);
-            targetDiv.style.display = this.value === 'custom' ? 'block' : 'none';
-            updateEngine();
-        });
+/* ================= 工具函数 ================= */
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
+function clampInt(v,a,b,d){v=Math.round(Number(v));return isFinite(v)?clamp(v,a,b):d;}
+function num(v,d){d=d==null?1:d;if(!isFinite(v))return '—';var s=Math.abs(v).toFixed(d);return s.replace(/\.0+$/,'');}
+function signed(v,d){d=d==null?1:d;if(Math.abs(v)<0.05)return '0';return (v>0?'+':MINUS)+num(Math.abs(v),d);}
+function fmtF(v){return 'f/'+num(v,1);}
+function bodyById(id){for(var i=0;i<BODIES.length;i++)if(BODIES[i].id===id)return BODIES[i];return BODIES[0];}
+function modById(id){for(var i=0;i<MODS.length;i++)if(MODS[i].id===id)return MODS[i];return MODS[0];}
+function powerLabel(k){
+  var whole=Math.floor(k/3),rem=k%3,base='1/'+Math.pow(2,whole);
+  if(rem===0)return base;
+  return base+' '+MINUS+(rem===1?'0.3':'0.7');
+}
+function fractionText(p){
+  if(!isFinite(p)||p<=0)return '—';
+  if(p>1)return num(p,1)+'×';
+  if(p===1)return '1/1';
+  var d=1/p;
+  return '1/'+(d>=100?d.toFixed(0):d.toFixed(1));
+}
+function paintRange(el){
+  if(!el)return;
+  var min=parseFloat(el.min)||0,max=parseFloat(el.max)||100,v=parseFloat(el.value)||0;
+  var p=max>min?((v-min)/(max-min))*100:0;
+  el.style.setProperty('--p',p.toFixed(2)+'%');
+}
+function toast(msg){
+  var t=$('#toast');if(!t)return;
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show');},2000);
+}
+
+/* ================= 状态 ================= */
+function defaultState(){
+  return {
+    v:1,
+    tab:'single',
+    isoIdx:12,
+    apIdx:12,
+    compIdx:0,
+    nd:0,
+    single:{bodyId:'speed58',gn:58,dist:2,modId:'softbox',modLoss:2},
+    lights:[
+      {on:true,bodyId:'sb800',gn:38,dist:2.0,modId:'softbox',modLoss:2,ratio:0},
+      {on:true,bodyId:'af500',gn:35,dist:2.0,modId:'bare',modLoss:0,ratio:1.5},
+      {on:true,bodyId:'f32m',gn:32,dist:2.2,modId:'bounce',modLoss:3,ratio:-1.5}
+    ],
+    preset:'classic',
+    reversePower:3,
+    reverseManual:false
+  };
+}
+function b64e(str){
+  var bytes=new TextEncoder().encode(str),bin='';
+  for(var i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function b64d(str){
+  var b=str.replace(/-/g,'+').replace(/_/g,'/');
+  while(b.length%4)b+='=';
+  var bin=atob(b),bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function sanitize(raw){
+  var d=defaultState();
+  if(!raw||typeof raw!=='object')return d;
+  var out=JSON.parse(JSON.stringify(d));
+  if(raw.tab==='single'||raw.tab==='multi'||raw.tab==='ref')out.tab=raw.tab;
+  out.isoIdx=clampInt(raw.isoIdx,0,ISO_LIST.length-1,d.isoIdx);
+  out.apIdx=clampInt(raw.apIdx,0,AP_LIST.length-1,d.apIdx);
+  out.compIdx=clampInt(raw.compIdx,-6,6,0);
+  out.nd=[0,1,2,3,4,6,10].indexOf(Number(raw.nd))>=0?Number(raw.nd):0;
+  out.reversePower=clampInt(raw.reversePower,0,7,d.reversePower);
+  out.reverseManual=!!raw.reverseManual;
+
+  var s=raw.single&&typeof raw.single==='object'?raw.single:{};
+  out.single={
+    bodyId:bodyById(s.bodyId).id,
+    gn:isFinite(Number(s.gn))&&Number(s.gn)>0?clamp(Number(s.gn),1,300):d.single.gn,
+    dist:isFinite(Number(s.dist))?clamp(Number(s.dist),0.3,10):d.single.dist,
+    modId:modById(s.modId).id,
+    modLoss:isFinite(Number(s.modLoss))?clamp(Number(s.modLoss),0,6):d.single.modLoss
+  };
+
+  if(Array.isArray(raw.lights)){
+    for(var i=0;i<3;i++){
+      var src=raw.lights[i]||{},dst=out.lights[i];
+      dst.on=i===0?true:!!src.on;
+      dst.bodyId=bodyById(src.bodyId).id;
+      dst.gn=isFinite(Number(src.gn))&&Number(src.gn)>0?clamp(Number(src.gn),1,300):dst.gn;
+      dst.dist=isFinite(Number(src.dist))?clamp(Number(src.dist),0.3,6):dst.dist;
+      dst.modId=modById(src.modId).id;
+      dst.modLoss=isFinite(Number(src.modLoss))?clamp(Number(src.modLoss),0,6):dst.modLoss;
+      dst.ratio=i===0?0:(isFinite(Number(src.ratio))?clamp(Number(src.ratio),-3,3):dst.ratio);
+    }
+  }
+  if(PRESETS[raw.preset]||raw.preset==='custom')out.preset=raw.preset;
+  return out;
+}
+function loadState(){
+  var raw=null;
+  try{
+    var q=new URLSearchParams(location.search).get('s');
+    if(q)raw=JSON.parse(b64d(q));
+  }catch(e){}
+  if(!raw){
+    try{
+      var stored=localStorage.getItem(STORE_KEY);
+      if(stored)raw=JSON.parse(stored);
+    }catch(e){}
+  }
+  return sanitize(raw);
+}
+var state=loadState();
+var saveTimer=null;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){
+    try{localStorage.setItem(STORE_KEY,JSON.stringify(state));}catch(e){}
+  },140);
+}
+
+/* ================= 光学计算 ================= */
+function camISO(){return ISO_LIST[state.isoIdx];}
+function camAP(){return AP_LIST[state.apIdx];}
+function camComp(){return state.compIdx/3;}
+function lightParams(i){
+  var L=state.lights[i];
+  return {
+    gn:Number(L.gn)||38,
+    loss:Number(L.modLoss)||0,
+    dist:Number(L.dist)||2,
+    target:i===0?0:(Number(L.ratio)||0)
+  };
+}
+function computeFrom(gn,loss,dist,target){
+  var iso=camISO(),ap=camAP(),comp=camComp(),nd=state.nd;
+  var gnEff=gn*Math.sqrt(iso/100);
+  var base=2*Math.log2(gnEff/(ap*dist));
+  var H=base-loss-target-comp-nd;
+  var k=clamp(Math.round(H*3),0,21);
+  var pExact=Math.pow(2,-H);
+  var pRec=Math.pow(2,-k/3);
+  var E=base-loss+Math.log2(pRec);
+  return {gnEff:gnEff,base:base,H:H,k:k,pExact:pExact,pRec:pRec,E:E,clipped:H<0?'under':(H>7?'over':'')};
+}
+function computeLight(i){
+  var p=lightParams(i);
+  return computeFrom(p.gn,p.loss,p.dist,p.target);
+}
+function computeSingle(){
+  var s=state.single;
+  return computeFrom(Number(s.gn)||58,Number(s.modLoss)||0,Number(s.dist)||2,0);
+}
+function zeroFrom(gn,loss,dist,target){
+  var comp=camComp(),nd=state.nd;
+  var f=Math.pow(2,(loss+target+comp+nd)/2);
+  return {gnEff:gn*Math.sqrt(camISO()/100),f:f,dist:dist};
+}
+function distAtZero(i){
+  var p=lightParams(i),z=zeroFrom(p.gn,p.loss,p.dist,p.target);
+  return z.gnEff/(camAP()*z.f);
+}
+function apAtZero(i){
+  var p=lightParams(i),z=zeroFrom(p.gn,p.loss,p.dist,p.target);
+  return z.gnEff/(z.dist*z.f);
+}
+function apAtMinPower(i){
+  var p=lightParams(i),z=zeroFrom(p.gn,p.loss,p.dist,p.target);
+  return z.gnEff/(z.dist*z.f*Math.pow(2,3.5));
+}
+function singleZero(){
+  var s=state.single;
+  return zeroFrom(Number(s.gn)||58,Number(s.modLoss)||0,Number(s.dist)||2,0);
+}
+function singleDistAtZero(){
+  var z=singleZero();return z.gnEff/(camAP()*z.f);
+}
+function singleApAtZero(){
+  var z=singleZero();return z.gnEff/(z.dist*z.f);
+}
+function singleApAtMin(){
+  var z=singleZero();return z.gnEff/(z.dist*z.f*Math.pow(2,3.5));
+}
+function fmtDist(v){
+  if(!isFinite(v)||v<=0)return '—';
+  if(v<0.1)return '＜0.1 m';
+  if(v>=1000)return '＞999 m';
+  return num(v,1)+' m';
+}
+function fmtAp(v){
+  if(!isFinite(v)||v<=0)return '—';
+  if(v<1)return '更大光圈';
+  if(v>64)return '更小光圈';
+  return fmtF(v);
+}
+function isoAtLeast(v){
+  for(var i=0;i<ISO_LIST.length;i++)if(ISO_LIST[i]>=v*0.999)return ISO_LIST[i];
+  return null;
+}
+function isoAtMost(v){
+  for(var i=ISO_LIST.length-1;i>=0;i--)if(ISO_LIST[i]<=v*1.001)return ISO_LIST[i];
+  return null;
+}
+function adviceUnder(r,z){
+  var parts=[],d0=z.gnEff/(camAP()*z.f),N0=z.gnEff/(z.dist*z.f);
+  if(d0>=0.3)parts.push('把灯拉近到 '+fmtDist(d0)+' 以内');
+  if(N0>=1&&N0<=32)parts.push('开大到 '+fmtAp(N0));
+  var iso=isoAtLeast(camISO()*Math.pow(2,Math.ceil(-r.H)));
+  if(iso)parts.push('ISO 提到 '+iso);
+  if(!parts.length)return '已经超出这盏灯的能力范围，需要 GN 更大的灯或再加一盏灯。';
+  return parts.join('，或')+'。';
+}
+function adviceOver(r,z){
+  var parts=[],N7=z.gnEff/(z.dist*z.f*Math.pow(2,3.5)),nd=Math.ceil(r.H-7);
+  if(N7>=1&&N7<=32)parts.push('收小到 '+fmtAp(N7));
+  if(nd<=12)parts.push('加 '+nd+' 档 ND');
+  var iso=isoAtMost(camISO()/Math.pow(2,Math.floor(r.H-7)));
+  if(iso&&iso<camISO())parts.push('ISO 降到 '+iso);
+  if(!parts.length)return '已远超这支灯的最低功率，建议换小功率灯或使用更强的 ND。';
+  return parts.join('，或')+'。';
+}
+
+/* ================= DOM 引用 ================= */
+var el={
+  cIso:$('#c-iso'),cIsoVal:$('#c-iso-val'),cAp:$('#c-ap'),cApVal:$('#c-ap-val'),
+  cComp:$('#c-comp'),cCompVal:$('#c-comp-val'),cNd:$('#c-nd'),
+  sBody:$('#s-body'),sGn:$('#s-gn'),sMod:$('#s-mod'),sDist:$('#s-dist'),sDistOut:$('#s-dist-out'),
+  sLoss:$('#s-loss'),sPower:$('#s-power'),sSub:$('#s-sub'),sNotes:$('#s-notes'),sLadder:$('#s-ladder'),
+  sKvGn:$('#s-kv-gn'),sKvEv:$('#s-kv-ev'),sKvExact:$('#s-kv-exact'),sCamNote:$('#s-camera-note'),sQuick:$('#s-quick'),
+  rPower:$('#r-power'),rDist:$('#r-dist'),rAp:$('#r-ap'),rHint:$('#r-hint'),
+  rDistSmall:$('#r-dist-small'),rApSmall:$('#r-ap-small'),
+  stage:$('#stage'),rings:$('#stage-rings'),beams:$('#stage-beams'),subject:$('#stage-subject'),
+  lightsG:$('#stage-lights'),foot:$('#stage-foot'),lightStack:$('#light-stack'),
+  overview:$('#overview'),multiNotes:$('#multi-notes')
+};
+
+/* ================= 初始化控件 ================= */
+function fillSelect(sel,items,valueKey,labelFn){
+  var html='';
+  for(var i=0;i<items.length;i++){
+    var it=items[i];
+    html+='<option value="'+it[valueKey]+'">'+labelFn(it)+'</option>';
+  }
+  sel.innerHTML=html;
+}
+function buildStaticUI(){
+  fillSelect(el.sBody,BODIES,'id',function(b){return b.name+' · GN'+b.gn;});
+  fillSelect(el.sMod,MODS,'id',function(m){return m.name+' · '+num(m.loss,1)+' 档';});
+
+  var ladder='';
+  for(var i=0;i<LADDER.length;i++){
+    var denom=LADDER[i],ev=-Math.log2(denom);
+    ladder+='<div class="ladder-cell" data-i="'+i+'"><span class="f">1/'+denom+'</span><span class="e">'+(ev===0?'0 EV':MINUS+Math.abs(ev)+' EV')+'</span></div>';
+  }
+  el.sLadder.innerHTML=ladder;
+
+  var opts='';
+  for(var r=-3;r<=3.001;r+=0.5){
+    var v=Math.round(r*2)/2;
+    opts+='<option value="'+v+'">'+(v===0?'0 EV · 同亮度':signed(v,1)+' EV')+'</option>';
+  }
+  var keyOpts='<option value="0">0 EV · 基准</option>';
+
+  for(var j=0;j<ROLES.length;j++){
+    var role=ROLES[j];
+    var art=document.createElement('article');
+    art.className='light-card';
+    art.style.setProperty('--accent',role.color);
+    art.dataset.i=j;
+    art.innerHTML=
+      '<div class="light-head">'+
+        '<span class="dot" aria-hidden="true"></span>'+
+        '<div class="light-name" role="heading" aria-level="3">'+role.label+'<span class="role">'+role.en+' · '+role.desc+'</span></div>'+
+        '<button class="switch" type="button" role="switch" aria-checked="true" aria-label="'+role.label+(j===0?'（始终开启）':' 开关')+'"'+(j===0?' disabled title="主灯是曝光基准，始终开启"':'')+'><span></span></button>'+
+      '</div>'+
+      '<div class="light-fields">'+
+        '<label class="mini-field"><span>灯体</span><select class="select" data-role="body"></select></label>'+
+        '<label class="mini-field"><span>GN <i>ISO100·m</i></span><input class="input" type="number" data-role="gn" min="1" max="300" step="1" inputmode="decimal"></label>'+
+        '<label class="mini-field"><span>附件</span><select class="select" data-role="mod"></select></label>'+
+        '<label class="mini-field"><span>损耗 <i>档</i></span><input class="input" type="number" data-role="loss" min="0" max="6" step="0.5" inputmode="decimal"></label>'+
+        '<label class="mini-field wide"><span>距离 <b data-role="dist-val"></b></span><input class="range" type="range" data-role="dist" min="0.3" max="6" step="0.1"></label>'+
+        '<label class="mini-field wide"><span>相对主灯 <i data-role="ratio-note">目标光比</i></span><select class="select" data-role="ratio"></select></label>'+
+      '</div>'+
+      '<div class="light-out"><span class="light-power" data-role="power">—</span><span class="light-meta" data-role="meta"></span></div>'+
+      '<p class="light-warn" data-role="warn" hidden></p>';
+    el.lightStack.appendChild(art);
+
+    var bodySel=art.querySelector('[data-role="body"]');
+    var modSel=art.querySelector('[data-role="mod"]');
+    var ratioSel=art.querySelector('[data-role="ratio"]');
+    fillSelect(bodySel,BODIES,'id',function(b){return b.name;});
+    fillSelect(modSel,MODS,'id',function(m){return m.name;});
+    ratioSel.innerHTML=(j===0?keyOpts:opts);
+    if(j===0)ratioSel.disabled=true;
+  }
+}
+
+/* ================= 相机控件 ================= */
+function syncCamera(){
+  el.cIso.value=state.isoIdx;el.cIso.max=ISO_LIST.length-1;paintRange(el.cIso);
+  el.cIsoVal.textContent=camISO();
+  el.cAp.value=state.apIdx;el.cAp.max=AP_LIST.length-1;paintRange(el.cAp);
+  el.cApVal.textContent=fmtF(camAP());
+  el.cComp.value=state.compIdx;paintRange(el.cComp);
+  el.cCompVal.textContent=signed(camComp(),1)+' EV';
+  el.cNd.value=String(state.nd);
+}
+function syncSingle(){
+  var s=state.single;
+  el.sBody.value=bodyById(s.bodyId).id;
+  el.sGn.value=s.gn;
+  el.sMod.value=modById(s.modId).id;
+  el.sDist.value=s.dist;paintRange(el.sDist);
+  el.sDistOut.textContent=num(s.dist,1)+' m';
+  el.sLoss.value=s.modLoss;
+  el.rPower.value=String(state.reversePower);
+  updateChips();
+}
+function updateChips(){
+  var d=Number(state.single.dist);
+  $$('#s-dist-chips .chip').forEach(function(c){
+    c.classList.toggle('is-active',Math.abs(parseFloat(c.dataset.d)-d)<0.05);
+  });
+}
+function syncLights(){
+  for(var i=0;i<3;i++){
+    var L=state.lights[i],refs=lightRefs[i];
+    refs.body.value=bodyById(L.bodyId).id;
+    refs.gn.value=L.gn;
+    refs.mod.value=modById(L.modId).id;
+    refs.loss.value=L.modLoss;
+    refs.dist.value=L.dist;refs.distVal.textContent=num(L.dist,1)+' m';paintRange(refs.dist);
+    refs.ratio.value=String(i===0?0:L.ratio);
+    refs.sw.setAttribute('aria-checked',L.on?'true':'false');
+    refs.art.classList.toggle('is-off',!L.on);
+  }
+}
+
+/* ================= 结果渲染 ================= */
+function updateSingle(){
+  var r=computeSingle();
+  el.sPower.textContent=powerLabel(r.k);
+  el.sQuick.textContent=powerLabel(r.k);
+  el.sPower.classList.toggle('is-warn',r.clipped==='over');
+  el.sPower.classList.toggle('is-bad',r.clipped==='under');
+
+  if(r.H>=0&&r.H<=7){
+    el.sSub.textContent='从全功率降 '+num(r.H,1)+' 档 · 精确 '+fractionText(r.pExact);
+  }else if(r.H<0){
+    el.sSub.textContent='全功率仍欠曝 '+num(-r.H,1)+' 档';
+  }else{
+    el.sSub.textContent='已超过 1/128 下限 '+num(r.H-7,1)+' 档';
+  }
+
+  $$('.ladder-cell',el.sLadder).forEach(function(c){
+    c.classList.toggle('active',Number(c.dataset.i)===Math.min(7,Math.floor(r.k/3)));
+  });
+
+  var notes=[],z0=singleZero();
+  if(r.H<0){
+    notes.push({t:'bad',h:'<b>1/1 全功率也不够。</b>'+adviceUnder(r,z0)});
+  }else if(r.H>7){
+    notes.push({t:'warn',h:'<b>1/128 最低功率仍然过曝 '+num(r.H-7,1)+' 档。</b>'+adviceOver(r,z0)});
+  }else{
+    var delta=Math.abs(r.k/3-r.H);
+    if(delta>0.18){
+      notes.push({t:'warn',h:'1/3 档只能吸附到 <b>'+powerLabel(r.k)+'</b>，与精确值相差 '+num(delta,1)+' 档；想要更准可以微调距离或 ISO。'});
+    }else{
+      notes.push({t:'ok',h:'设置 <b>'+powerLabel(r.k)+'</b> 即可，1/3 档内误差 '+num(delta,1)+' 档。'});
+    }
+  }
+  notes.push({t:'',h:'有效 GN <b>'+num(r.gnEff,0)+'</b>，全功率在 '+fmtF(camAP())+' 时最远可到 <b>'+fmtDist(singleDistAtZero())+'</b>。'});
+  el.sNotes.innerHTML=notes.map(function(n){
+    return '<div class="note '+(n.t||'')+'">'+n.h+'</div>';
+  }).join('');
+
+  el.sCamNote.textContent='ISO '+camISO()+' · '+fmtF(camAP())+(state.nd?' · ND'+state.nd:'');
+  el.sKvGn.textContent=num(r.gnEff,0);
+  el.sKvEv.textContent=(r.H>=0?'+':MINUS)+num(Math.abs(r.H),1)+' 档';
+  el.sKvExact.textContent=fractionText(r.pExact);
+
+  if(!state.reverseManual){
+    state.reversePower=clamp(Math.floor(r.k/3),0,7);
+    el.rPower.value=String(state.reversePower);
+  }
+  updateReverse();
+}
+function updateReverse(){
+  var k=state.reversePower*3;
+  var p=Math.pow(2,-k/3);
+  var s=state.single;
+  var loss=Number(s.modLoss)||0;
+  var f=Math.pow(2,(loss+camComp()+state.nd)/2);
+  var gnEff=(Number(s.gn)||58)*Math.sqrt(camISO()/100);
+  var dMax=gnEff*Math.sqrt(p)/(camAP()*f);
+  var ap=gnEff*Math.sqrt(p)/(s.dist*f);
+  el.rDist.textContent=fmtDist(dMax);
+  el.rAp.textContent=fmtAp(ap);
+  el.rDistSmall.textContent=powerLabel(k)+' · '+fmtF(camAP());
+  el.rApSmall.textContent=powerLabel(k)+' · '+num(s.dist,1)+' m';
+  var stopsBelow=Math.log2(1/p);
+  el.rHint.textContent=powerLabel(k)+' 比全功率低 '+num(stopsBelow,1)+' 档，覆盖距离约为全功率的 1/'+num(Math.pow(2,stopsBelow/2),1)+'。在 '+fmtF(camAP())+'、ISO '+camISO()+(state.nd?'、ND'+state.nd:'')+' 下最远 '+fmtDist(dMax)+'；灯固定在 '+num(s.dist,1)+' m 时对应 '+fmtAp(ap)+'。';
+}
+
+function updateMulti(){
+  var results=[];
+  for(var i=0;i<3;i++)results.push(computeLight(i));
+
+  for(var j=0;j<3;j++){
+    var L=state.lights[j],r=results[j],refs=lightRefs[j];
+    refs.art.classList.toggle('is-off',!L.on);
+    if(!L.on){
+      refs.power.textContent='—';
+      refs.meta.textContent='已关闭';
+      refs.warn.hidden=true;
+      continue;
+    }
+    refs.power.textContent=powerLabel(r.k);
+    refs.meta.textContent=r.H>=0?('降 '+num(r.H,1)+' 档'):('欠曝 '+num(-r.H,1)+' 档');
+    refs.power.style.color=r.clipped==='under'?'var(--bad)':(r.clipped==='over'?'var(--warn)':'#fff');
+    if(r.clipped==='under'){
+      var pU=lightParams(j);
+      refs.warn.hidden=false;refs.warn.className='light-warn bad';
+      refs.warn.textContent='1/1 仍欠 '+num(-r.H,1)+' 档：'+adviceUnder(r,zeroFrom(pU.gn,pU.loss,pU.dist,pU.target));
+    }else if(r.clipped==='over'){
+      var pO=lightParams(j);
+      refs.warn.hidden=false;refs.warn.className='light-warn';
+      refs.warn.textContent='1/128 仍过曝 '+num(r.H-7,1)+' 档：'+adviceOver(r,zeroFrom(pO.gn,pO.loss,pO.dist,pO.target));
+    }else{
+      refs.warn.hidden=true;
+    }
+  }
+
+  renderStage(results);
+
+  var keyE=results[0].E;
+  var ratios=[0];
+  for(var m=1;m<3;m++)ratios.push(state.lights[m].on?results[m].E-keyE:null);
+
+  var foot='';
+  for(var n=0;n<3;n++){
+    var on=state.lights[n].on;
+    foot+='<div class="stage-line"><span class="dot" style="--accent:'+ROLES[n].hex+'"></span>'+
+      '<span class="stage-role">'+ROLES[n].en+'</span> <b>'+(on?powerLabel(results[n].k):'—')+'</b></div>';
+  }
+  var target=[0];
+  for(var q=1;q<3;q++)target.push(state.lights[q].on?state.lights[q].ratio:null);
+  foot+='<div class="stage-ratio"><span>目标光比 K : R : F</span><b>'+
+    target.map(function(x){return x===null?'—':signed(x,1);}).join(' : ')+' EV</b></div>';
+  foot+='<div class="stage-ratio"><span>实际（1/3 档吸附）</span><b>'+
+    ratios.map(function(x){return x===null?'—':signed(x,1);}).join(' : ')+' EV</b></div>';
+  el.foot.innerHTML=foot;
+
+  /* 功率总览 */
+  var ov='';
+  for(var o=0;o<3;o++){
+    var Lo=state.lights[o],ro=results[o];
+    ov+='<div class="ov-row" style="--accent:'+ROLES[o].hex+'">'+
+      '<span class="dot"></span>'+
+      '<span class="ov-name">'+ROLES[o].label+'</span>'+
+      '<span class="ov-ratio">'+(o===0?'基准':(Lo.on?signed(Lo.ratio,1)+' EV':'—'))+'</span>'+
+      '<span class="ov-power">'+(Lo.on?powerLabel(ro.k):'关闭')+'</span>'+
+      '<span class="ov-meta">'+(Lo.on?(ro.H>=0?'降 '+num(ro.H,1):'欠 '+num(-ro.H,1)):'')+'</span>'+
+    '</div>';
+  }
+  el.overview.innerHTML=ov;
+
+  var tips=[];
+  if(results[0].clipped==='under'){
+    tips.push({t:'bad',h:'<b>主灯不够亮。</b>先拉近主灯或开大光圈，否则整体都会欠曝。'});
+  }else if(results[0].clipped==='over'){
+    tips.push({t:'warn',h:'<b>主灯太亮。</b>已到 1/128 仍过曝，收小光圈或加 ND。'});
+  }
+  var dev=0;
+  for(var v=1;v<3;v++)if(state.lights[v].on)dev=Math.max(dev,Math.abs(ratios[v]-state.lights[v].ratio));
+  if(dev>0.2)tips.push({t:'',h:'1/3 档吸附让实际光比最多偏离目标 '+num(dev,1)+' 档，想更准可以微调对应灯的距离。'});
+  if(!tips.length)tips.push({t:'ok',h:'三灯都在可用功率范围内，按总览设置即可。'});
+  el.multiNotes.innerHTML=tips.map(function(n){return '<div class="note '+(n.t||'')+'">'+n.h+'</div>';}).join('');
+}
+
+/* ================= 平面图 ================= */
+function renderStage(results){
+  var cx=280,cy=186;
+  var maxD=1;
+  for(var i=0;i<3;i++)if(state.lights[i].on)maxD=Math.max(maxD,Number(state.lights[i].dist)||2);
+  var scale=Math.min(85,150/maxD);
+
+  var rings='';
+  for(var m=1;m<=4;m++){
+    var rad=m*scale;
+    if(rad>162)break;
+    rings+='<circle cx="'+cx+'" cy="'+cy+'" r="'+rad.toFixed(1)+'" fill="none" stroke="rgba(255,255,255,.085)" stroke-dasharray="3 6"/>';
+    rings+='<text x="'+(cx+rad*0.72+4).toFixed(1)+'" y="'+(cy-rad*0.72-3).toFixed(1)+'" fill="rgba(255,255,255,.3)" font-size="10" font-family="inherit">'+m+'m</text>';
+  }
+  rings+='<line x1="'+cx+'" y1="'+(cy+22)+'" x2="'+cx+'" y2="'+(cy+150)+'" stroke="rgba(255,255,255,.10)" stroke-dasharray="2 5"/>';
+  el.rings.innerHTML=rings;
+
+  el.subject.innerHTML=
+    '<circle cx="'+cx+'" cy="'+cy+'" r="52" fill="url(#subjectGlow)"/>'+
+    '<ellipse cx="'+cx+'" cy="'+(cy+12)+'" rx="24" ry="15" fill="#1d1d26" stroke="#4a4a57" stroke-width="1.2"/>'+
+    '<circle cx="'+cx+'" cy="'+(cy-3)+'" r="10.5" fill="#262630" stroke="#8b8b99" stroke-width="1.4"/>'+
+    '<text x="'+cx+'" y="'+(cy+44)+'" text-anchor="middle" fill="#8a8a98" font-size="13">主体</text>'+
+    '<g transform="translate('+cx+',372)">'+
+      '<rect x="-19" y="-12" width="38" height="24" rx="5" fill="#17171d" stroke="#4c4c5a"/>'+
+      '<circle cx="0" cy="0" r="8" fill="#0a0a0d" stroke="#6e6e7c"/>'+
+      '<circle cx="0" cy="0" r="3" fill="#2c2c37"/>'+
+      '<rect x="-7" y="-19" width="14" height="7" rx="2" fill="#22222b" stroke="#3c3c49"/>'+
+      '<text y="33" text-anchor="middle" fill="#8a8a98" font-size="12">相机</text>'+
+    '</g>';
+
+  var beams='',marks='';
+  for(var j=0;j<3;j++){
+    if(!state.lights[j].on)continue;
+    var L=state.lights[j];
+    var dist=Number(L.dist)||2;
+    var a=ANGLES[j]*Math.PI/180;
+    var x=cx+dist*scale*Math.sin(a);
+    var y=cy+dist*scale*Math.cos(a);
+    var col=ROLES[j].hex;
+
+    var distPx=Math.hypot(cx-x,cy-y);
+    var toSubject=Math.atan2(cy-y,cx-x);
+    var spread=((SPREAD[L.modId]||24))*Math.PI/180;
+    var end=Math.max(22,distPx-10);
+    var e1x=x+Math.cos(toSubject-spread)*end,e1y=y+Math.sin(toSubject-spread)*end;
+    var e2x=x+Math.cos(toSubject+spread)*end,e2y=y+Math.sin(toSubject+spread)*end;
+    beams+='<path d="M'+x.toFixed(1)+' '+y.toFixed(1)+' L'+e1x.toFixed(1)+' '+e1y.toFixed(1)+
+      ' A'+end.toFixed(1)+' '+end.toFixed(1)+' 0 0 1 '+e2x.toFixed(1)+' '+e2y.toFixed(1)+' Z" fill="'+col+'" opacity=".14"/>';
+    beams+='<line x1="'+x.toFixed(1)+'" y1="'+y.toFixed(1)+'" x2="'+((e1x+e2x)/2).toFixed(1)+'" y2="'+((e1y+e2y)/2).toFixed(1)+'" stroke="'+col+'" stroke-width="1" stroke-dasharray="4 5" opacity=".55"/>';
+
+    var ux=(x-cx)||0.001,uy=(y-cy)||0.001;
+    var ul=Math.hypot(ux,uy)||1;
+    var tx=clamp(x+ux/ul*30,26,534),ty=clamp(y+uy/ul*30,22,400);
+
+    marks+='<g><circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="17" fill="'+col+'" opacity=".10"/>'+
+      '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="9.5" fill="#0e0e13" stroke="'+col+'" stroke-width="2"/>'+
+      '<text x="'+x.toFixed(1)+'" y="'+(y+3).toFixed(1)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+col+'">L'+(j+1)+'</text>'+
+      '<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" text-anchor="middle" font-size="14" fill="#e2e2ea">L'+(j+1)+' · '+num(dist,1)+'m</text></g>';
+  }
+  el.beams.innerHTML=beams;
+  el.lightsG.innerHTML=marks;
+}
+
+/* ================= 事件 ================= */
+var lightRefs=[];
+function bindLightEvents(){
+  for(var i=0;i<3;i++){
+    (function(i){
+      var refs=lightRefs[i];
+      refs.sw.addEventListener('click',function(){
+        if(i===0)return;
+        var L=state.lights[i];
+        L.on=!L.on;
+        refs.sw.setAttribute('aria-checked',L.on?'true':'false');
+        refs.art.classList.toggle('is-off',!L.on);
+        markCustom();updateMulti();save();
+      });
+      refs.body.addEventListener('change',function(){
+        var L=state.lights[i],b=bodyById(this.value);
+        L.bodyId=b.id;L.gn=b.gn;refs.gn.value=b.gn;
+        markCustom();updateMulti();save();
+      });
+      refs.gn.addEventListener('input',function(){
+        var v=parseFloat(this.value),L=state.lights[i];
+        if(v>0&&v<=300){L.gn=v;markCustom();updateMulti();save();}
+      });
+      refs.gn.addEventListener('blur',function(){this.value=state.lights[i].gn;});
+      refs.mod.addEventListener('change',function(){
+        var L=state.lights[i],m=modById(this.value);
+        L.modId=m.id;L.modLoss=m.loss;refs.loss.value=m.loss;
+        markCustom();updateMulti();save();
+      });
+      refs.loss.addEventListener('input',function(){
+        var v=parseFloat(this.value),L=state.lights[i];
+        if(v>=0&&v<=6){L.modLoss=v;markCustom();updateMulti();save();}
+      });
+      refs.loss.addEventListener('blur',function(){this.value=state.lights[i].modLoss;});
+      refs.dist.addEventListener('input',function(){
+        var L=state.lights[i];
+        L.dist=parseFloat(this.value);
+        refs.distVal.textContent=num(L.dist,1)+' m';
+        paintRange(refs.dist);markCustom();updateMulti();save();
+      });
+      refs.ratio.addEventListener('change',function(){
+        if(i===0)return;
+        state.lights[i].ratio=parseFloat(this.value);
+        markCustom();updateMulti();save();
+      });
+    })(i);
+  }
+}
+function markCustom(){
+  state.preset='custom';
+  $$('.preset-btn').forEach(function(b){b.setAttribute('aria-pressed','false');});
+}
+function bindStaticEvents(){
+  /* 相机 */
+  el.cIso.addEventListener('input',function(){
+    state.isoIdx=+this.value;syncCamera();updateSingle();updateMulti();save();
+  });
+  el.cAp.addEventListener('input',function(){
+    state.apIdx=+this.value;syncCamera();updateSingle();updateMulti();save();
+  });
+  el.cComp.addEventListener('input',function(){
+    state.compIdx=+this.value;syncCamera();updateSingle();updateMulti();save();
+  });
+  el.cNd.addEventListener('change',function(){
+    state.nd=Number(this.value);updateSingle();updateMulti();save();
+  });
+  $('#c-iso-minus').addEventListener('click',function(){state.isoIdx=clamp(state.isoIdx-1,0,ISO_LIST.length-1);syncCamera();updateSingle();updateMulti();save();});
+  $('#c-iso-plus').addEventListener('click',function(){state.isoIdx=clamp(state.isoIdx+1,0,ISO_LIST.length-1);syncCamera();updateSingle();updateMulti();save();});
+  $('#c-ap-minus').addEventListener('click',function(){state.apIdx=clamp(state.apIdx-1,0,AP_LIST.length-1);syncCamera();updateSingle();updateMulti();save();});
+  $('#c-ap-plus').addEventListener('click',function(){state.apIdx=clamp(state.apIdx+1,0,AP_LIST.length-1);syncCamera();updateSingle();updateMulti();save();});
+  $('#c-comp-minus').addEventListener('click',function(){state.compIdx=clamp(state.compIdx-1,-6,6);syncCamera();updateSingle();updateMulti();save();});
+  $('#c-comp-plus').addEventListener('click',function(){state.compIdx=clamp(state.compIdx+1,-6,6);syncCamera();updateSingle();updateMulti();save();});
+
+  /* 单灯 */
+  el.sBody.addEventListener('change',function(){
+    var b=bodyById(this.value);
+    state.single.bodyId=b.id;state.single.gn=b.gn;el.sGn.value=b.gn;
+    updateSingle();save();
+  });
+  el.sGn.addEventListener('input',function(){
+    var v=parseFloat(this.value);
+    if(v>0&&v<=300){
+      state.single.gn=v;
+      /* 手动改 GN 后，预设名不再对应 */
+      updateSingle();save();
+    }
+  });
+  el.sGn.addEventListener('blur',function(){this.value=state.single.gn;});
+  el.sMod.addEventListener('change',function(){
+    var m=modById(this.value);
+    state.single.modId=m.id;state.single.modLoss=m.loss;el.sLoss.value=m.loss;
+    updateSingle();save();
+  });
+  el.sLoss.addEventListener('input',function(){
+    var v=parseFloat(this.value);
+    if(v>=0&&v<=6){state.single.modLoss=v;updateSingle();save();}
+  });
+  el.sLoss.addEventListener('blur',function(){this.value=state.single.modLoss;});
+  el.sDist.addEventListener('input',function(){
+    state.single.dist=parseFloat(this.value);
+    el.sDistOut.textContent=num(state.single.dist,1)+' m';
+    paintRange(el.sDist);updateChips();updateSingle();save();
+  });
+  $$('#s-dist-chips .chip').forEach(function(c){
+    c.addEventListener('click',function(){
+      state.single.dist=parseFloat(this.dataset.d);
+      el.sDist.value=state.single.dist;paintRange(el.sDist);
+      el.sDistOut.textContent=num(state.single.dist,1)+' m';
+      updateChips();updateSingle();save();
     });
+  });
+  el.rPower.addEventListener('change',function(){
+    state.reversePower=+this.value;state.reverseManual=true;updateReverse();save();
+  });
 
-    const DOM = {
-        iso: document.getElementById('iso'), ap: document.getElementById('ap'),
-        selM: document.getElementById('flash-main'), custM: document.getElementById('custom-gn-main'), distM: document.getElementById('dist-main'), modM: document.getElementById('mod-main'),
-        selR: document.getElementById('flash-rim'), custR: document.getElementById('custom-gn-rim'), distR: document.getElementById('dist-rim'), modR: document.getElementById('mod-rim'),
-        selF: document.getElementById('flash-fill'), custF: document.getElementById('custom-gn-fill'), distF: document.getElementById('dist-fill'), modF: document.getElementById('mod-fill'),
-        dispIso: document.getElementById('iso-val'), dispAp: document.getElementById('ap-val'),
-        dispDM: document.getElementById('dist-main-val'), dispDR: document.getElementById('dist-rim-val'), dispDF: document.getElementById('dist-fill-val'),
-        resM: document.getElementById('res-main'), warnM: document.getElementById('warn-main'), descM: document.getElementById('desc-main'),
-        resR: document.getElementById('res-rim'), warnR: document.getElementById('warn-rim'), descR: document.getElementById('desc-rim'),
-        resF: document.getElementById('res-fill'), warnF: document.getElementById('warn-fill'), descF: document.getElementById('desc-fill')
-    };
-
-    function getGN(selectEl, customEl) {
-        if(selectEl.value === 'custom') {
-            let val = parseFloat(customEl.value);
-            return isNaN(val) || val <= 0 ? 20 : val;
-        }
-        return parseFloat(selectEl.value);
-    }
-
-    function calcEV(gn, iso, dist, ap, modifier, extraRatio) {
-        let effGN = gn * Math.sqrt(iso / 100);
-        let reqGN = ap * dist;
-        let diff = 2 * Math.log2(reqGN / effGN);
-        return Math.round(diff + modifier + extraRatio - 0.3); // -0.3 负片宽容度补偿
-    }
-
-    function renderResult(resEl, warnEl, descEl, ev, nameStr) {
-        descEl.innerText = nameStr;
-        if (ev > 0) {
-            resEl.innerText = "1/1 榨干"; resEl.style.color = "#ffb300";
-            warnEl.innerText = `⚠️ 火力见底：欠曝 ${ev} 档！请开大光圈/拉近。`; warnEl.style.display = "block";
-        } else if (ev < -7) {
-            resEl.innerText = "1/128 极限"; resEl.style.color = "#fff";
-            warnEl.innerText = "⚠️ 极其过曝：已超闪光灯最低输出！"; warnEl.style.display = "block";
-        } else {
-            resEl.innerText = powerMapEV[ev]; resEl.style.color = "#fff"; warnEl.style.display = "none";
-        }
-    }
-
-    // 动态瞄准跟踪算法 (Tracking System)
-    function updateLightSVG(groupId, distanceMeter, angleDeg) {
-        const modelX = 200, modelY = 150, scale = 45; // 1米 = 45像素
-        const g = document.getElementById(groupId);
-        
-        // 1. 计算灯光的实际坐标
-        const lightX = modelX + distanceMeter * scale * Math.cos(angleDeg * Math.PI / 180);
-        const lightY = modelY - distanceMeter * scale * Math.sin(angleDeg * Math.PI / 180);
-        
-        // 2. 计算灯光指向模特的旋转角度
-        const dx = modelX - lightX;
-        const dy = modelY - lightY;
-        const pointAngle = Math.atan2(dy, dx) * 180 / Math.PI;
-        
-        // 3. 移动组，并旋转让光锥指向模特
-        g.setAttribute('transform', `translate(${lightX}, ${lightY}) rotate(${pointAngle})`);
-        
-        // 4. 让虚线刚好延伸到模特边缘 (半径16)
-        const distPx = Math.hypot(dx, dy);
-        g.querySelector('.beam').setAttribute('x2', distPx - 16);
-        
-        // 5. 让内部的文字反向旋转，保证永远正立可读
-        g.querySelector('.label-txt').setAttribute('transform', `rotate(${-pointAngle})`);
-    }
-
-    function updateEngine() {
-        const iso = isoMap[parseInt(DOM.iso.value)];
-        const ap = apMap[parseInt(DOM.ap.value)];
-        const gnM = getGN(DOM.selM, DOM.custM), dm = parseFloat(DOM.distM.value), modMVal = parseFloat(DOM.modM.value);
-        const gnR = getGN(DOM.selR, DOM.custR), dr = parseFloat(DOM.distR.value), modRVal = parseFloat(DOM.modR.value);
-        const gnF = getGN(DOM.selF, DOM.custF), df = parseFloat(DOM.distF.value), modFVal = parseFloat(DOM.modF.value);
-
-        // UI 文本更新
-        DOM.dispIso.innerText = iso; DOM.dispAp.innerText = `f/${ap.toFixed(1)}`;
-        DOM.dispDM.innerText = `${dm.toFixed(1)} m`; DOM.dispDR.innerText = `${dr.toFixed(1)} m`; DOM.dispDF.innerText = `${df.toFixed(1)} m`;
-
-        // 刷新动态矢量图 (主灯在左前135度，轮廓在右后315度，补光在右前45度)
-        updateLightSVG('group-main', dm, 135);
-        updateLightSVG('group-rim', dr, 315);
-        updateLightSVG('group-fill', df, 45);
-
-        // 物理引擎核心运算
-        // L1: 基础曝光 (Ratio 0)
-        let evM = calcEV(gnM, iso, dm, ap, modMVal, 0);
-        renderResult(DOM.resM, DOM.warnM, DOM.descM, evM, `控光损耗 ${modMVal}档 | 实际效能 GN${Math.round(gnM*Math.sqrt(iso/100))}`);
-        
-        // L2: 轮廓光 (比主灯亮 1.5 档, Ratio +1.5)
-        let evR = calcEV(gnR, iso, dr, ap, modRVal, 1.5);
-        renderResult(DOM.resR, DOM.warnR, DOM.descR, evR, `控光损耗 ${modRVal}档 | 强穿透，目标比主灯亮 1.5档`);
-
-        // L3: 暗部补光 (比主灯暗 1.5 档, Ratio -1.5)
-        let evF = calcEV(gnF, iso, df, ap, modFVal, -1.5);
-        renderResult(DOM.resF, DOM.warnF, DOM.descF, evF, `控光损耗 ${modFVal}档 | 填补阴影，目标比主灯暗 1.5档`);
-    }
-
-    document.querySelectorAll('input, select').forEach(el => {
-        el.addEventListener('input', updateEngine);
-        el.addEventListener('change', updateEngine);
+  /* 预设 */
+  $$('.preset-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var p=PRESETS[this.dataset.preset];
+      if(!p)return;
+      state.preset=this.dataset.preset;
+      for(var i=0;i<3;i++){
+        var src=p.lights[i],L=state.lights[i];
+        L.dist=src.dist;L.modId=src.modId;L.modLoss=src.loss;L.ratio=src.ratio;L.on=src.on;
+      }
+      $$('.preset-btn').forEach(function(b){b.setAttribute('aria-pressed',b===btn?'true':'false');});
+      syncLights();updateMulti();save();
     });
+  });
 
-    updateEngine();
+  /* 顶部按钮 */
+  $('#share-btn').addEventListener('click',function(){
+    var base=location.href.split('#')[0].split('?')[0];
+    var url=base+'?s='+encodeURIComponent(b64e(JSON.stringify(state)))+'#'+state.tab;
+    var done=function(){toast('链接已复制，参数已带上');};
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(done,function(){fallbackCopy(url,done);});
+    }else fallbackCopy(url,done);
+  });
+  $('#reset-btn').addEventListener('click',function(){
+    var fresh=defaultState();
+    Object.keys(state).forEach(function(k){delete state[k];});
+    Object.assign(state,fresh);
+    try{history.replaceState(null,'',location.pathname+'#single');}catch(e){}
+    syncAll();setTab('single',false);updateAll();save();
+    toast('已恢复默认参数');
+  });
+
+  /* Tab */
+  var tabs=$$('.tab');
+  tabs.forEach(function(tab,idx){
+    tab.addEventListener('click',function(){setTab(this.dataset.tab,true);});
+    tab.addEventListener('keydown',function(e){
+      if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+      e.preventDefault();
+      var dir=e.key==='ArrowRight'?1:-1;
+      var next=tabs[(idx+dir+tabs.length)%tabs.length];
+      next.focus();setTab(next.dataset.tab,true);
+    });
+  });
+}
+function fallbackCopy(text,done){
+  var ta=document.createElement('textarea');
+  ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');done();}catch(e){toast('复制失败，请手动复制地址栏');}
+  document.body.removeChild(ta);
+}
+
+/* ================= Tab ================= */
+function setTab(tab,push){
+  if(tab!=='single'&&tab!=='multi'&&tab!=='ref')tab='single';
+  state.tab=tab;
+  $$('.tab').forEach(function(t){
+    var on=t.dataset.tab===tab;
+    t.setAttribute('aria-selected',on?'true':'false');
+    t.tabIndex=on?0:-1;
+  });
+  ['single','multi','ref'].forEach(function(t){
+    var panel=$('#panel-'+t);
+    if(panel)panel.hidden=t!==tab;
+  });
+  if(push){
+    try{history.replaceState(null,'',location.pathname+location.search+'#'+tab);}catch(e){}
+    save();
+  }
+  if(tab==='multi')updateMulti();
+}
+
+/* ================= 主流程 ================= */
+function syncAll(){
+  syncCamera();syncSingle();syncLights();
+  $$('.preset-btn').forEach(function(b){
+    b.setAttribute('aria-pressed',b.dataset.preset===state.preset?'true':'false');
+  });
+}
+function updateAll(){
+  updateSingle();updateMulti();
+}
+function init(){
+  buildStaticUI();
+  for(var i=0;i<3;i++){
+    var art=el.lightStack.children[i];
+    lightRefs.push({
+      art:art,
+      sw:art.querySelector('.switch'),
+      body:art.querySelector('[data-role="body"]'),
+      gn:art.querySelector('[data-role="gn"]'),
+      mod:art.querySelector('[data-role="mod"]'),
+      loss:art.querySelector('[data-role="loss"]'),
+      dist:art.querySelector('[data-role="dist"]'),
+      distVal:art.querySelector('[data-role="dist-val"]'),
+      ratio:art.querySelector('[data-role="ratio"]'),
+      power:art.querySelector('[data-role="power"]'),
+      meta:art.querySelector('[data-role="meta"]'),
+      warn:art.querySelector('[data-role="warn"]')
+    });
+  }
+  syncAll();
+  bindStaticEvents();
+  bindLightEvents();
+
+  var hash=(location.hash||'').replace('#','');
+  var initial=(hash==='single'||hash==='multi'||hash==='ref')?hash:((state.tab==='multi'||state.tab==='ref')?state.tab:'single');
+  setTab(initial,false);
+  updateAll();
+}
+document.addEventListener('DOMContentLoaded',init);
+
+/* 供自动化测试与调试使用（不影响页面） */
+window.__laoyDebug={getState:function(){return state;},computeLight:computeLight,computeSingle:computeSingle,powerLabel:powerLabel,setTab:setTab,refresh:function(){updateAll();},sync:function(){syncAll();}};
+})();
 </script>
 </body>
 </html>
