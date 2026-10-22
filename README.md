@@ -20,4 +20,8 @@ mkdir -p dist && cp index.html dist/
 npx wrangler pages deploy dist --project-name=lijishan --branch=main
 ```
 
+## 隐私
+
+计算全部在浏览器本地完成，不上传照片与参数；Cloudflare 托管环境可能统计页面访问量。
+
 作者：老y · 小红书「老y的影像记录」
